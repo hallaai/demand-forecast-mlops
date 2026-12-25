@@ -1,6 +1,7 @@
 # Databricks notebook source
 # MAGIC %md
-# MAGIC # 01 · Medallion: bronze → silver → gold (Delta, Unity Catalog)
+# MAGIC # 01 · Medallion: silver → gold (Delta, Unity Catalog)
+# MAGIC bronze_sales comes from the `sales_ingest` DLT pipeline; this notebook builds silver and gold.
 # MAGIC Reads the raw weekly sales, writes three Delta tables under `<catalog>.demand`.
 # MAGIC Lineage is captured by Unity Catalog from these reads and writes.
 
@@ -15,9 +16,9 @@ import sys, os
 sys.path.append(os.path.abspath("../.."))           # the pipeline package from this repo
 from pipeline import medallion as m                 # same pure functions as the local run
 
-raw = spark.table(f"{catalog}.raw.weekly_sales")    # landed by the ingestion job (not in this repo)
-bronze = raw.withColumn("week", F.to_date("week")).withColumn("units", F.col("units").cast("double"))
-bronze.write.mode("overwrite").option("overwriteSchema", "true").saveAsTable(f"{catalog}.demand.bronze_sales")
+# bronze_sales is produced by the sales_ingest DLT pipeline (the `ingest` task), so this
+# notebook starts at silver. See databricks/pipelines/sales_ingest.py.
+bronze = spark.table(f"{catalog}.demand.bronze_sales")
 
 # COMMAND ----------
 silver = (spark.table(f"{catalog}.demand.bronze_sales")

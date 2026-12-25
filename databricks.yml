@@ -31,7 +31,12 @@ resources:
       email_notifications:
         on_failure: [data-team@example.com]
       tasks:
+        - task_key: ingest
+          pipeline_task:
+            pipeline_id: ${resources.pipelines.sales_ingest.id}
+
         - task_key: medallion
+          depends_on: [{task_key: ingest}]
           notebook_task:
             notebook_path: ../databricks/notebooks/01_medallion.py
             base_parameters: {catalog: "${var.catalog}"}
@@ -63,3 +68,14 @@ resources:
           notebook_task:
             notebook_path: ../databricks/notebooks/02_train_register.py
             base_parameters: {catalog: "${var.catalog}", reason: "drift"}
+
+  pipelines:
+    sales_ingest:
+      name: sales_ingest [${bundle.target}]
+      catalog: ${var.catalog}
+      target: demand
+      serverless: true
+      libraries:
+        - file: ./databricks/pipelines/sales_ingest.py
+      configuration:
+        "sales_ingest.source_path": /Volumes/${var.catalog}/raw/landing/sales

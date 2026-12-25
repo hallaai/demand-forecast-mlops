@@ -37,16 +37,22 @@ databricks bundle run demand_forecast_weekly -t dev   # run once now
 * **Schedule:** Mondays 06:00 Europe/Helsinki (`quartz_cron_expression` in the bundle), one run at
   a time, e-mail on failure.
 * **Runs as a service principal**, not a person, so a departing employee never breaks a prod run.
-* **Task graph** (shown above): `medallion → train → forecast_and_compare → drift_check`, and
+* **Task graph** (shown above): `ingest → medallion → train → forecast_and_compare → drift_check`, and
   `drift_check` is a *condition task* — `retrain_on_drift` runs only if the 4-week WAPE is above the
   threshold. The threshold is passed between tasks as a task value (`dbutils.jobs.taskValues`).
 * **Retries:** `medallion` and `train` retry on transient failure; the graph stops if a task fails.
+* **Orchestration:** the job is a Databricks Job (the task graph above). Ingestion is a separate
+  **Lakeflow Declarative Pipeline (DLT)**, `sales_ingest`, run as the first task (`pipeline_task`).
+  DLT is declarative — each `@dlt.table` is a managed dataset, order and incremental processing are
+  worked out by the pipeline, and `@dlt.expect` rules drop or flag bad rows. The downstream steps
+  are ordinary notebook tasks, so the job mixes a declarative pipeline with imperative tasks.
 
 ## Pipeline stages
 
 | Stage | Local file | Databricks notebook | What it does |
 |---|---|---|---|
-| bronze/silver/gold | `pipeline/medallion.py` | `databricks/notebooks/01_medallion.py` | Delta tables in `<catalog>.demand`; lags, rolling means, calendar, promo |
+| ingest (bronze) | — | `databricks/pipelines/sales_ingest.py` (DLT) | Auto Loader lands raw files, expectations drop bad rows, writes `bronze_sales` |
+| silver/gold | `pipeline/medallion.py` | `databricks/notebooks/01_medallion.py` | clean to silver, add features (lags, rolling means, calendar, promo) in gold |
 | train | `pipeline/train.py` | `databricks/notebooks/02_train_register.py` | LightGBM (Poisson), logged and registered in the UC registry |
 | forecast + compare | `pipeline/run_weekly.py` | `databricks/notebooks/03_forecast_compare.py` | score `@champion`, store forecasts, compare with actuals, publish `wape_4w` |
 | report | `pipeline/report.py` | — | forecast-vs-actual charts |
