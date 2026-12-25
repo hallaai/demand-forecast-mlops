@@ -27,7 +27,12 @@ the Databricks job files are written against the platform APIs but are not run i
 A single Databricks job, `demand_forecast_weekly`, defined as an
 [asset bundle](databricks.yml) so it deploys to `dev` or `prod` with one command:
 
+Infrastructure (catalog, schemas, groups, grants, landing volume, service principal) is
+provisioned separately with Terraform in [`infra/`](infra/) — see its README. Terraform owns the
+platform; the bundle below owns the application (job, DLT pipeline, notebooks).
+
 ```bash
+terraform -chdir=infra apply -var-file=dev.tfvars    # platform (once per environment)
 databricks bundle validate
 databricks bundle deploy -t dev      # dev_demand catalog, retrain every 4 weeks
 databricks bundle deploy -t prod     # prod_demand catalog, retrain weekly, reviewers required
