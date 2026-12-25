@@ -2,10 +2,7 @@
 from __future__ import annotations
 
 import lightgbm as lgb
-import mlflow
-import mlflow.lightgbm
 import pandas as pd
-from mlflow.tracking import MlflowClient
 
 FEATURES = ["lag_1", "lag_2", "lag_4", "lag_8", "lag_13", "lag_52",
             "roll_mean_4", "roll_mean_13", "week_of_year", "promo"]
@@ -28,6 +25,9 @@ def fit(gold: pd.DataFrame, h: int, seed: int = 0) -> lgb.LGBMRegressor:
 
 def register(gold: pd.DataFrame, cfg: dict, cutoff: pd.Timestamp, models: dict, reason: str) -> int:
     """Log one run per horizon-set, register the 1-week model, move the champion alias to it."""
+    import mlflow
+    import mlflow.lightgbm
+    from mlflow.tracking import MlflowClient
     mlflow.set_tracking_uri(cfg["mlflow_uri"])
     mlflow.set_experiment(f"demand-{cfg['env']}")
     with mlflow.start_run(run_name=f"train-{cutoff.date()}") as run:
@@ -43,6 +43,8 @@ def register(gold: pd.DataFrame, cfg: dict, cutoff: pd.Timestamp, models: dict, 
 
 def rollback(cfg: dict) -> int:
     """Point the champion alias at the previous version."""
+    import mlflow
+    from mlflow.tracking import MlflowClient
     mlflow.set_tracking_uri(cfg["mlflow_uri"])
     client = MlflowClient()
     name = cfg["registry_name"]
