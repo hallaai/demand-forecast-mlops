@@ -34,6 +34,33 @@ def plot(df: pd.DataFrame, path: str = "docs/forecast_vs_actual.png") -> None:
     fig.tight_layout(); Path(path).parent.mkdir(exist_ok=True); fig.savefig(path); plt.close(fig)
 
 
+
+
+def plot_segments(seg_rows, path: str = "docs/forecast_vs_actual_segments.png") -> None:
+    import pandas as pd
+    df = pd.DataFrame(seg_rows)
+    segs = ["hit", "middle", "sparse"]
+    fig, axes = plt.subplots(1, 3, figsize=(12, 3.4), dpi=130, sharex=True)
+    for ax, sname in zip(axes, segs):
+        d = df[df["segment"] == sname].groupby("target_week")[["forecast", "actual"]].sum()
+        if d.empty:
+            continue
+        x = pd.to_datetime(d.index)
+        ax.plot(x, d["actual"], color="#1d2633", lw=1.5, label="actual")
+        ax.plot(x, d["forecast"], color="#2b6cb0", lw=1.5, ls="--", label="forecast")
+        wape = (d["forecast"] - d["actual"]).abs().sum() / d["actual"].sum()
+        ax.set_title(f"{sname} · WAPE {wape:.1%}", fontsize=10, loc="left")
+        ax.grid(alpha=0.25)
+        for sp in ["top", "right"]:
+            ax.spines[sp].set_visible(False)
+        ax.tick_params(axis="x", labelrotation=45, labelsize=7)
+    axes[0].legend(fontsize=8, frameon=False, loc="upper left")
+    fig.suptitle("Forecast vs actual by demand segment, 1 week ahead (synthetic)", x=0.01, ha="left", fontsize=12)
+    fig.tight_layout()
+    Path(path).parent.mkdir(exist_ok=True)
+    fig.savefig(path); plt.close(fig)
+
+
 if __name__ == "__main__":
     import sys
     plot(load(sys.argv[1] if len(sys.argv) > 1 else "dev"))

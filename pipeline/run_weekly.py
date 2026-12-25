@@ -82,3 +82,46 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
+
+
+def run_with_segments(cfg: dict) -> dict:
+    """Same replay as run(), but also store per-segment forecast vs actual for the h=1 model.
+
+    Segments are assigned from history only (volume over the last 13 weeks): hits (top 20%),
+    sparse (>=30% zero weeks), middle (the rest).
+    """
+    import numpy as np
+    raw = make_weekly_sales()
+    gold = m.gold(m.silver(m.bronze(raw)))
+    weeks = sorted(gold["week"].unique())
+    test_weeks = weeks[-cfg["backtest_weeks"]:]
+    seg_rows = []
+    models, last_retrain = None, None
+
+    def segment_of(hist_upto):
+        last13 = hist_upto[hist_upto["week"] > hist_upto["week"].max() - pd.Timedelta(weeks=13)]
+        vol = last13.groupby("series_id")["units"].sum()
+        zero = last13.groupby("series_id")["units"].apply(lambda s: (s == 0).mean())
+        seg = pd.Series("middle", index=vol.index)
+        seg[zero >= 0.30] = "sparse"
+        seg[vol >= vol.quantile(0.80)] = "hit"
+        return seg
+
+    for origin in test_weeks:
+        history = gold[gold["week"] <= origin]
+        if models is None or (origin - last_retrain).days >= 7 * cfg["retrain_every_weeks"]:
+            models = {h: fit(history, h) for h in cfg["horizons"]}
+            last_retrain = origin
+        feats = history[history["week"] == origin].dropna(subset=FEATURES)
+        if feats.empty:
+            continue
+        seg = segment_of(history)
+        pred = pd.Series(models[1].predict(feats[FEATURES]), index=feats["series_id"].values)
+        target_week = pd.Timestamp(origin) + pd.Timedelta(weeks=1)
+        actual = gold[gold["week"] == target_week].set_index("series_id")["units"]
+        j = pd.concat([pred.rename("forecast"), actual.rename("actual"),
+                       seg.rename("segment")], axis=1).dropna()
+        for s, part in j.groupby("segment"):
+            seg_rows.append({"target_week": str(target_week.date()), "segment": s,
+                             "forecast": part["forecast"].sum(), "actual": part["actual"].sum()})
+    return {"segments": seg_rows}

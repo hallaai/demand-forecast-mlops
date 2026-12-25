@@ -12,6 +12,11 @@ seasonality, promotions and stock-out zeros. Nothing here comes from a real reta
 *The forecasts are made each week from data up to that week and compared later with the actual
 sales. Totals over all 200 series; per-series error is higher.*
 
+![Forecast vs actual by demand segment](docs/forecast_vs_actual_segments.png)
+
+*By segment: the model tracks hits and the middle well; sparse items are the hard case (high WAPE),
+which is where you decide on calibrated quantiles rather than a point forecast.*
+
 ## Pipeline as a task graph
 
 ```
@@ -103,6 +108,32 @@ mlflow ui --backend-store-uri sqlite:///artifacts/mlflow.db   # browse runs and 
 * 7 retrains in 26 weeks (the first run plus scheduled retrains every four weeks).
 * 1-week forecast: total WAPE 1.8%, 4-week forecast: 2.6%, over the aggregate of 200 series.
 * The drift trigger did not fire in this replay.
+
+## Administration and access (Unity Catalog)
+
+This is set up as a Databricks project; administration and access control sit in Unity Catalog,
+not in application code.
+
+* **Three-level namespace.** Every table is `catalog.schema.table` (`dev_demand.demand.gold_features`,
+  `prod_demand.demand.forecasts`, ...). The environment is the catalog, so dev and prod are separated
+  at the top level and never share data.
+* **Access, by role not by person.** Grants go to groups, so joiners and leavers are a group-membership
+  change, not a table-by-table edit:
+
+  | Group | Dev | Prod |
+  |---|---|---|
+  | `demand_engineers` | full on the catalog | read on gold, no write on prod tables |
+  | `demand_service` (the job's service principal) | n/a | read raw/gold, write forecasts, use the model |
+  | `demand_analysts` | read gold and forecast_vs_actual | read forecast_vs_actual |
+
+  Jobs run as a **service principal**, not as a person, so a departing employee never breaks a
+  production run. Example grants are in [`databricks/governance.sql`](databricks/governance.sql).
+* **Model registry in Unity Catalog.** `prod_demand.demand.demand_model` is governed like a table:
+  only `demand_engineers` can register a version or move the `champion` alias; `demand_service` can
+  only load `@champion`. A release and a rollback are both one alias move, and both are audited.
+* **Lineage and audit.** Because reads and writes use three-level names, Unity Catalog records the
+  lineage raw -> bronze -> silver -> gold -> forecasts -> forecast_vs_actual and the model version
+  behind each forecast, and the audit log shows who ran what and when.
 
 ## Limits
 
