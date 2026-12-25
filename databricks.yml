@@ -1,0 +1,65 @@
+# Databricks Asset Bundle: the same job, deployed to dev or prod with one command:
+#   databricks bundle deploy -t dev      /      databricks bundle deploy -t prod
+bundle:
+  name: demand_forecast
+
+variables:
+  horizon_weeks:
+    default: 4
+  drift_threshold:
+    default: 0.45
+
+targets:
+  dev:
+    mode: development
+    variables:
+      catalog: dev_demand
+  prod:
+    mode: production
+    variables:
+      catalog: prod_demand
+
+resources:
+  jobs:
+    demand_forecast_weekly:
+      name: demand_forecast_weekly [${bundle.target}]
+      schedule:
+        quartz_cron_expression: "0 0 6 ? * MON"
+        timezone_id: Europe/Helsinki
+        pause_status: UNPAUSED
+      max_concurrent_runs: 1
+      email_notifications:
+        on_failure: [data-team@example.com]
+      tasks:
+        - task_key: medallion
+          notebook_task:
+            notebook_path: ../databricks/notebooks/01_medallion.py
+            base_parameters: {catalog: "${var.catalog}"}
+          max_retries: 2
+
+        - task_key: train
+          depends_on: [{task_key: medallion}]
+          notebook_task:
+            notebook_path: ../databricks/notebooks/02_train_register.py
+            base_parameters: {catalog: "${var.catalog}", reason: "scheduled"}
+          max_retries: 1
+
+        - task_key: forecast_and_compare
+          depends_on: [{task_key: train}]
+          notebook_task:
+            notebook_path: ../databricks/notebooks/03_forecast_compare.py
+            base_parameters: {catalog: "${var.catalog}", horizon_weeks: "${var.horizon_weeks}"}
+
+        # Drift check: retrain now if last 4 weeks WAPE is above the threshold.
+        - task_key: drift_check
+          depends_on: [{task_key: forecast_and_compare}]
+          condition_task:
+            op: GREATER_THAN
+            left: "{{tasks.forecast_and_compare.values.wape_4w}}"
+            right: "${var.drift_threshold}"
+
+        - task_key: retrain_on_drift
+          depends_on: [{task_key: drift_check, outcome: "true"}]
+          notebook_task:
+            notebook_path: ../databricks/notebooks/02_train_register.py
+            base_parameters: {catalog: "${var.catalog}", reason: "drift"}

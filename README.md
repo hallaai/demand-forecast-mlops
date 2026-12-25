@@ -64,6 +64,30 @@ Parameters live in `configs/dev.yaml` and `configs/prod.yaml`; the code is the s
 * Who runs what: in Databricks this comes from job ownership and Unity Catalog permissions. This
   local example does not implement access control.
 
+## Databricks layout
+
+The same pipeline as a Databricks job, written so it can be deployed with a bundle. These files are
+written against the Databricks APIs but **not run in a workspace**: the local replay above is what
+was executed.
+
+| File | What it is |
+|---|---|
+| `databricks.yml` | Asset bundle: one weekly job, `dev` and `prod` targets, catalog per environment |
+| `databricks/notebooks/01_medallion.py` | Bronze, silver and gold as Delta tables in `<catalog>.demand` |
+| `databricks/notebooks/02_train_register.py` | Trains and registers `<catalog>.demand.demand_model` in the Unity Catalog registry |
+| `databricks/notebooks/03_forecast_compare.py` | Scores the `champion` alias, stores forecasts, publishes `wape_4w` as a task value |
+
+Job graph: `medallion -> train -> forecast_and_compare -> drift_check -> retrain_on_drift`.
+`drift_check` is a condition task: `retrain_on_drift` runs only if the 4-week WAPE is above the threshold.
+
+Lineage and governance come from Unity Catalog: the notebooks read and write three-level names
+(`catalog.schema.table`), so the lineage graph shows raw -> bronze -> silver -> gold -> forecasts ->
+forecast_vs_actual, and the model version that produced each forecast. Access to tables and the
+model is granted per catalog and schema.
+
+Known gaps in this version: the gate that blocks a candidate worse than the champion is not
+implemented (`02_train_register.py` promotes unconditionally), and the raw ingestion job is not included.
+
 ## Run it
 
 ```bash
@@ -86,5 +110,4 @@ mlflow ui --backend-store-uri sqlite:///artifacts/mlflow.db   # browse runs and 
 * WAPE is computed on the total across series. Per-series WAPE is much higher and matters more
   for stock decisions.
 * The rollback path is implemented but not exercised by the replay.
-* The replay runs locally in one process, not on a scheduler. The Databricks job layout is
-  described above, not included.
+* The replay runs locally in one process. The Databricks job is written but not deployed.
