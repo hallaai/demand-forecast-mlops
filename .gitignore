@@ -4,3 +4,5 @@ artifacts/*.db
 artifacts/mlruns*/
 .venv/
 artifacts/
+mlruns/
+mlartifacts/
