@@ -17,6 +17,7 @@ the Databricks job files are written against the platform APIs but are not run i
 - [Model registry, versions and aliases](#model-registry-versions-and-aliases)
 - [Retraining and rollback](#retraining-and-rollback)
 - [Forecast vs actual](#forecast-vs-actual)
+- [Data example: one series through the pipeline](#data-example-one-series-through-the-pipeline)
 - [Administration and access (Unity Catalog)](#administration-and-access-unity-catalog)
 - [Run it](#run-it)
 - [Limits](#limits)
@@ -86,6 +87,76 @@ the target week arrives. Totals over all 200 series.*
 
 *By segment: the model tracks hits and the middle well; sparse items are the hard case (high WAPE),
 which is where you decide on calibrated quantiles rather than a point forecast.*
+
+## Data example: one series through the pipeline
+
+The same series (`series_id 0`), an 8-week window, at each stage. Real output of the code, not a mock-up.
+
+**1. bronze** — raw weekly rows, types enforced, nothing dropped:
+
+|   series_id | week       |   units |   promo |
+|------------:|:-----------|--------:|--------:|
+|           0 | 2024-10-07 |      37 |       0 |
+|           0 | 2024-10-14 |      30 |       0 |
+|           0 | 2024-10-21 |      34 |       0 |
+|           0 | 2024-10-28 |      37 |       0 |
+|           0 | 2024-11-04 |      44 |       0 |
+|           0 | 2024-11-11 |      48 |       0 |
+|           0 | 2024-11-18 |      31 |       0 |
+|           0 | 2024-11-25 |      37 |       0 |
+
+**2. silver** — duplicates and negative sales removed, dense weekly grid (here the window was already
+clean, so it matches bronze; the rule only changes rows where there is something to clean):
+
+|   series_id | week       |   units |   promo |
+|------------:|:-----------|--------:|--------:|
+|           0 | 2024-10-07 |      37 |       0 |
+|           0 | 2024-10-14 |      30 |       0 |
+|           0 | 2024-10-21 |      34 |       0 |
+|           0 | 2024-10-28 |      37 |       0 |
+|           0 | 2024-11-04 |      44 |       0 |
+|           0 | 2024-11-11 |      48 |       0 |
+|           0 | 2024-11-18 |      31 |       0 |
+|           0 | 2024-11-25 |      37 |       0 |
+
+**3. gold** — model features added from the series' own history (`lag_1` = last week, `lag_4` = four
+weeks ago, `roll_mean_4` = mean of the previous four weeks, plus the calendar week):
+
+|   series_id | week       |   units |   lag_1 |   lag_4 |   roll_mean_4 |   week_of_year |   promo |
+|------------:|:-----------|--------:|--------:|--------:|--------------:|---------------:|--------:|
+|           0 | 2024-10-07 |      37 |      31 |      31 |         37.5  |             41 |       0 |
+|           0 | 2024-10-14 |      30 |      37 |      52 |         39    |             42 |       0 |
+|           0 | 2024-10-21 |      34 |      30 |      36 |         33.5  |             43 |       0 |
+|           0 | 2024-10-28 |      37 |      34 |      31 |         33    |             44 |       0 |
+|           0 | 2024-11-04 |      44 |      37 |      37 |         34.5  |             45 |       0 |
+|           0 | 2024-11-11 |      48 |      44 |      30 |         36.25 |             46 |       0 |
+|           0 | 2024-11-18 |      31 |      48 |      34 |         40.75 |             47 |       0 |
+|           0 | 2024-11-25 |      37 |      31 |      37 |         40    |             48 |       0 |
+
+**4. forecast** — the h=1 model scores every series at the origin week, giving next week's demand:
+
+|   series_id | origin_week   | target_week   |   forecast |
+|------------:|:--------------|:--------------|-----------:|
+|           0 | 2024-11-25    | 2024-12-02    |       39.1 |
+|           1 | 2024-11-25    | 2024-12-02    |       55   |
+|           2 | 2024-11-25    | 2024-12-02    |       48.1 |
+|           3 | 2024-11-25    | 2024-12-02    |        7.4 |
+|           4 | 2024-11-25    | 2024-12-02    |       11.9 |
+|           5 | 2024-11-25    | 2024-12-02    |       25.4 |
+
+**5. forecast vs actual** — once the target week arrives, the forecast is joined to the actual sales
+(`series_id` + `target_week`) and the error is computed. This table feeds the chart and the drift check:
+
+|   series_id | origin_week   | target_week   |   forecast |   actual |   abs_error |
+|------------:|:--------------|:--------------|-----------:|---------:|------------:|
+|           0 | 2024-11-25    | 2024-12-02    |       39.1 |       37 |         2.1 |
+|           1 | 2024-11-25    | 2024-12-02    |       55   |       57 |         2   |
+|           2 | 2024-11-25    | 2024-12-02    |       48.1 |       47 |         1.1 |
+|           3 | 2024-11-25    | 2024-12-02    |        7.4 |        7 |         0.4 |
+|           4 | 2024-11-25    | 2024-12-02    |       11.9 |       11 |         0.9 |
+|           5 | 2024-11-25    | 2024-12-02    |       25.4 |       30 |         4.6 |
+
+The CSVs are in [`docs/data_example/`](docs/data_example).
 
 ## Administration and access (Unity Catalog)
 
