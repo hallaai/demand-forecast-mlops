@@ -1,0 +1,371 @@
+{
+  "retrains": [
+    {
+      "week": "2025-05-19",
+      "reason": "initial",
+      "version": 1
+    },
+    {
+      "week": "2025-06-16",
+      "reason": "scheduled",
+      "version": 2
+    },
+    {
+      "week": "2025-07-14",
+      "reason": "scheduled",
+      "version": 3
+    },
+    {
+      "week": "2025-08-11",
+      "reason": "scheduled",
+      "version": 4
+    },
+    {
+      "week": "2025-09-08",
+      "reason": "scheduled",
+      "version": 5
+    },
+    {
+      "week": "2025-10-06",
+      "reason": "scheduled",
+      "version": 6
+    },
+    {
+      "week": "2025-11-03",
+      "reason": "scheduled",
+      "version": 7
+    }
+  ],
+  "rollbacks": 0,
+  "forecasts": [
+    {
+      "origin": "2025-05-19",
+      "horizon": 1,
+      "target_week": "2025-05-26",
+      "forecast_h1": 6375.695212946702,
+      "actual": 6354.0
+    },
+    {
+      "origin": "2025-05-19",
+      "horizon": 4,
+      "target_week": "2025-06-16",
+      "forecast_h4": 6321.697723507205,
+      "actual": 6098.0
+    },
+    {
+      "origin": "2025-05-26",
+      "horizon": 1,
+      "target_week": "2025-06-02",
+      "forecast_h1": 6246.453815282212,
+      "actual": 6127.0
+    },
+    {
+      "origin": "2025-05-26",
+      "horizon": 4,
+      "target_week": "2025-06-23",
+      "forecast_h4": 6149.238166920282,
+      "actual": 6298.0
+    },
+    {
+      "origin": "2025-06-02",
+      "horizon": 1,
+      "target_week": "2025-06-09",
+      "forecast_h1": 6227.895084245166,
+      "actual": 6528.0
+    },
+    {
+      "origin": "2025-06-02",
+      "horizon": 4,
+      "target_week": "2025-06-30",
+      "forecast_h4": 6183.74372202391,
+      "actual": 6058.0
+    },
+    {
+      "origin": "2025-06-09",
+      "horizon": 1,
+      "target_week": "2025-06-16",
+      "forecast_h1": 6211.80247758296,
+      "actual": 6098.0
+    },
+    {
+      "origin": "2025-06-09",
+      "horizon": 4,
+      "target_week": "2025-07-07",
+      "forecast_h4": 6136.833101348561,
+      "actual": 6290.0
+    },
+    {
+      "origin": "2025-06-16",
+      "horizon": 1,
+      "target_week": "2025-06-23",
+      "forecast_h1": 6294.707576235958,
+      "actual": 6298.0
+    },
+    {
+      "origin": "2025-06-16",
+      "horizon": 4,
+      "target_week": "2025-07-14",
+      "forecast_h4": 6171.231994122958,
+      "actual": 6252.0
+    },
+    {
+      "origin": "2025-06-23",
+      "horizon": 1,
+      "target_week": "2025-06-30",
+      "forecast_h1": 6192.070869258499,
+      "actual": 6058.0
+    },
+    {
+      "origin": "2025-06-23",
+      "horizon": 4,
+      "target_week": "2025-07-21",
+      "forecast_h4": 6083.626399259954,
+      "actual": 6286.0
+    },
+    {
+      "origin": "2025-06-30",
+      "horizon": 1,
+      "target_week": "2025-07-07",
+      "forecast_h1": 6170.54837671003,
+      "actual": 6290.0
+    },
+    {
+      "origin": "2025-06-30",
+      "horizon": 4,
+      "target_week": "2025-07-28",
+      "forecast_h4": 6066.400234217426,
+      "actual": 6229.0
+    },
+    {
+      "origin": "2025-07-07",
+      "horizon": 1,
+      "target_week": "2025-07-14",
+      "forecast_h1": 6108.241901631543,
+      "actual": 6252.0
+    },
+    {
+      "origin": "2025-07-07",
+      "horizon": 4,
+      "target_week": "2025-08-04",
+      "forecast_h4": 6093.005966539265,
+      "actual": 6332.0
+    },
+    {
+      "origin": "2025-07-14",
+      "horizon": 1,
+      "target_week": "2025-07-21",
+      "forecast_h1": 6177.841673045584,
+      "actual": 6286.0
+    },
+    {
+      "origin": "2025-07-14",
+      "horizon": 4,
+      "target_week": "2025-08-11",
+      "forecast_h4": 6032.8287151973545,
+      "actual": 6397.0
+    },
+    {
+      "origin": "2025-07-21",
+      "horizon": 1,
+      "target_week": "2025-07-28",
+      "forecast_h1": 6134.458669116742,
+      "actual": 6229.0
+    },
+    {
+      "origin": "2025-07-21",
+      "horizon": 4,
+      "target_week": "2025-08-18",
+      "forecast_h4": 6026.407696684093,
+      "actual": 6150.0
+    },
+    {
+      "origin": "2025-07-28",
+      "horizon": 1,
+      "target_week": "2025-08-04",
+      "forecast_h1": 6127.937115224298,
+      "actual": 6332.0
+    },
+    {
+      "origin": "2025-07-28",
+      "horizon": 4,
+      "target_week": "2025-08-25",
+      "forecast_h4": 6011.171554813631,
+      "actual": 6147.0
+    },
+    {
+      "origin": "2025-08-04",
+      "horizon": 1,
+      "target_week": "2025-08-11",
+      "forecast_h1": 6160.791780836282,
+      "actual": 6397.0
+    },
+    {
+      "origin": "2025-08-04",
+      "horizon": 4,
+      "target_week": "2025-09-01",
+      "forecast_h4": 6084.274023266841,
+      "actual": 6265.0
+    },
+    {
+      "origin": "2025-08-11",
+      "horizon": 1,
+      "target_week": "2025-08-18",
+      "forecast_h1": 6150.8007411441995,
+      "actual": 6150.0
+    },
+    {
+      "origin": "2025-08-11",
+      "horizon": 4,
+      "target_week": "2025-09-08",
+      "forecast_h4": 6095.944317438879,
+      "actual": 6075.0
+    },
+    {
+      "origin": "2025-08-18",
+      "horizon": 1,
+      "target_week": "2025-08-25",
+      "forecast_h1": 6224.347104430129,
+      "actual": 6147.0
+    },
+    {
+      "origin": "2025-08-18",
+      "horizon": 4,
+      "target_week": "2025-09-15",
+      "forecast_h4": 6204.046695181316,
+      "actual": 6064.0
+    },
+    {
+      "origin": "2025-08-25",
+      "horizon": 1,
+      "target_week": "2025-09-01",
+      "forecast_h1": 6192.517647399145,
+      "actual": 6265.0
+    },
+    {
+      "origin": "2025-08-25",
+      "horizon": 4,
+      "target_week": "2025-09-22",
+      "forecast_h4": 6158.424583872166,
+      "actual": 6364.0
+    },
+    {
+      "origin": "2025-09-01",
+      "horizon": 1,
+      "target_week": "2025-09-08",
+      "forecast_h1": 6120.244752533281,
+      "actual": 6075.0
+    },
+    {
+      "origin": "2025-09-01",
+      "horizon": 4,
+      "target_week": "2025-09-29",
+      "forecast_h4": 6113.207736680157,
+      "actual": 5905.0
+    },
+    {
+      "origin": "2025-09-08",
+      "horizon": 1,
+      "target_week": "2025-09-15",
+      "forecast_h1": 6080.1139141072235,
+      "actual": 6064.0
+    },
+    {
+      "origin": "2025-09-08",
+      "horizon": 4,
+      "target_week": "2025-10-06",
+      "forecast_h4": 6102.550105924494,
+      "actual": 6247.0
+    },
+    {
+      "origin": "2025-09-15",
+      "horizon": 1,
+      "target_week": "2025-09-22",
+      "forecast_h1": 6125.989621923277,
+      "actual": 6364.0
+    },
+    {
+      "origin": "2025-09-15",
+      "horizon": 4,
+      "target_week": "2025-10-13",
+      "forecast_h4": 6093.178771083602,
+      "actual": 6408.0
+    },
+    {
+      "origin": "2025-09-22",
+      "horizon": 1,
+      "target_week": "2025-09-29",
+      "forecast_h1": 6076.116887252112,
+      "actual": 5905.0
+    },
+    {
+      "origin": "2025-09-22",
+      "horizon": 4,
+      "target_week": "2025-10-20",
+      "forecast_h4": 6054.105552489348,
+      "actual": 6116.0
+    },
+    {
+      "origin": "2025-09-29",
+      "horizon": 1,
+      "target_week": "2025-10-06",
+      "forecast_h1": 6103.33443607384,
+      "actual": 6247.0
+    },
+    {
+      "origin": "2025-09-29",
+      "horizon": 4,
+      "target_week": "2025-10-27",
+      "forecast_h4": 6113.15797957587,
+      "actual": 6219.0
+    },
+    {
+      "origin": "2025-10-06",
+      "horizon": 1,
+      "target_week": "2025-10-13",
+      "forecast_h1": 6150.715935087125,
+      "actual": 6408.0
+    },
+    {
+      "origin": "2025-10-06",
+      "horizon": 4,
+      "target_week": "2025-11-03",
+      "forecast_h4": 6089.69945556635,
+      "actual": 6215.0
+    },
+    {
+      "origin": "2025-10-13",
+      "horizon": 1,
+      "target_week": "2025-10-20",
+      "forecast_h1": 6106.670509552756,
+      "actual": 6116.0
+    },
+    {
+      "origin": "2025-10-13",
+      "horizon": 4,
+      "target_week": "2025-11-10",
+      "forecast_h4": 6106.507702776142,
+      "actual": 6065.0
+    },
+    {
+      "origin": "2025-10-20",
+      "horizon": 1,
+      "target_week": "2025-10-27",
+      "forecast_h1": 6184.977735120885,
+      "actual": 6219.0
+    },
+    {
+      "origin": "2025-10-27",
+      "horizon": 1,
+      "target_week": "2025-11-03",
+      "forecast_h1": 6161.747665420933,
+      "actual": 6215.0
+    },
+    {
+      "origin": "2025-11-03",
+      "horizon": 1,
+      "target_week": "2025-11-10",
+      "forecast_h1": 6178.729332211513,
+      "actual": 6065.0
+    }
+  ]
+}

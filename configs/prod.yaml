@@ -1,0 +1,7 @@
+env: prod
+horizons: [1, 4]              # weeks ahead
+backtest_weeks: 52            # weeks held out for evaluation
+retrain_every_weeks: 1        # scheduled retraining
+drift_trigger_wape: 0.45      # retrain now if WAPE over the last 4 weeks exceeds this
+registry_name: demand_model
+mlflow_uri: sqlite:///artifacts/mlflow_prod.db

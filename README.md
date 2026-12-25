@@ -1,0 +1,90 @@
+# Demand forecasting MLOps: pipeline, registry, retraining, dev/prod
+
+A small, runnable example of how I run a forecasting model in production: the pipeline as a
+task graph, a model registry with versions and aliases, scheduled and drift-triggered retraining,
+rollback, and forecasts compared with what actually happened.
+
+**All data is synthetic** (`pipeline/synthetic.py`): 200 weekly series with trend, yearly
+seasonality, promotions and stock-out zeros. Nothing here comes from a real retailer.
+
+![Forecast vs actual, replayed weekly](docs/forecast_vs_actual.png)
+
+*The forecasts are made each week from data up to that week and compared later with the actual
+sales. Totals over all 200 series; per-series error is higher.*
+
+## Pipeline as a task graph
+
+```
+generate / ingest  ->  bronze  ->  silver  ->  gold (features)  ->  train (weekly / drift)  ->  forecast h=1,4  ->  compare with actuals
+```
+
+The same stages map to a Databricks job with one task per stage (`medallion`, `train`,
+`forecast`, `compare_forecast_vs_actual`). Each layer is a pure function, so a rerun gives the
+same result.
+
+| Stage | File | What it does |
+|---|---|---|
+| bronze | `pipeline/medallion.py` | types only, raw rows kept |
+| silver | `pipeline/medallion.py` | drop duplicates and negatives, dense weekly grid |
+| gold | `pipeline/medallion.py` | lags, rolling means, calendar, promo features |
+| train | `pipeline/train.py` | direct multi-horizon LightGBM (Poisson), logged and registered in MLflow |
+| forecast + compare | `pipeline/run_weekly.py` | weekly loop: drift check, retrain if needed, forecast, store for later comparison |
+| report | `pipeline/report.py` | forecast vs actual chart |
+
+## Model registry, versions and aliases
+
+* Every retrain is an MLflow run with its parameters: cutoff date, reason (`initial`,
+  `scheduled`, `drift:<wape>`), environment and row count.
+* The model is registered as `demand_model`. Each registration creates a new version.
+* The alias `champion` points to the version in use. Serving reads the alias, not a version
+  number, so a release is one alias move and a rollback is one alias move back.
+* `rollback()` in `pipeline/train.py` moves `champion` to the previous version.
+
+## Retraining
+
+| Trigger | Dev | Prod |
+|---|---|---|
+| Scheduled | every 4 weeks | every week |
+| Drift | retrain if WAPE over the last 4 weeks > 45% | same rule, configured per environment |
+| Backtest window | 26 weeks | 52 weeks |
+
+Parameters live in `configs/dev.yaml` and `configs/prod.yaml`; the code is the same for both.
+
+## Dev and prod
+
+* One code base, two configs, two tracking stores (`artifacts/mlflow.db`, `artifacts/mlflow_prod.db`).
+* CI (`.github/workflows/ci.yml`) runs the tests on every push. A prod deploy is a separate
+  workflow behind a GitHub environment with required reviewers, not shown here.
+
+## Lineage and ownership (what this example shows)
+
+* Lineage is the chain bronze -> silver -> gold -> model version -> forecast -> comparison.
+  Each run stores its cutoff date and row count, so any forecast can be traced to the data and the
+  model version that produced it.
+* Who runs what: in Databricks this comes from job ownership and Unity Catalog permissions. This
+  local example does not implement access control.
+
+## Run it
+
+```bash
+pip install -r requirements.txt
+pytest -q                                   # 4 tests: no future leakage, target definition, dense grid
+python -m pipeline.run_weekly --env dev     # weekly replay over the last 26 weeks -> artifacts/run_dev.json
+python -m pipeline.report dev               # -> docs/forecast_vs_actual.png
+mlflow ui --backend-store-uri sqlite:///artifacts/mlflow.db   # browse runs and model versions
+```
+
+## Results on the synthetic data (dev replay)
+
+* 7 retrains in 26 weeks (the first run plus scheduled retrains every four weeks).
+* 1-week forecast: total WAPE 1.8%, 4-week forecast: 2.6%, over the aggregate of 200 series.
+* The drift trigger did not fire in this replay.
+
+## Limits
+
+* Synthetic data only. The numbers show the mechanics, not model quality on real demand.
+* WAPE is computed on the total across series. Per-series WAPE is much higher and matters more
+  for stock decisions.
+* The rollback path is implemented but not exercised by the replay.
+* The replay runs locally in one process, not on a scheduler. The Databricks job layout is
+  described above, not included.

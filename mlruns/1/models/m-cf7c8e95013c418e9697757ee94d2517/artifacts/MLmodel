@@ -1,0 +1,27 @@
+artifact_path: /home/claude/demand-forecast-mlops/mlruns/1/models/m-cf7c8e95013c418e9697757ee94d2517/artifacts
+flavors:
+  lightgbm:
+    code: null
+    data: model.skops
+    lgb_version: 4.7.0
+    model_class: lightgbm.sklearn.LGBMRegressor
+    serialization_format: skops
+    skops_trusted_types:
+    - lightgbm.sklearn.LGBMRegressor
+    - lightgbm.sklearn.LGBMClassifier
+    - collections.OrderedDict
+    - lightgbm.basic.Booster
+  python_function:
+    data: model.skops
+    env:
+      conda: conda.yaml
+      virtualenv: python_env.yaml
+    loader_module: mlflow.lightgbm
+    python_version: 3.13.18
+mlflow_version: 3.19.0
+model_id: m-cf7c8e95013c418e9697757ee94d2517
+model_size_bytes: 1089985
+model_uuid: m-cf7c8e95013c418e9697757ee94d2517
+prompts: null
+run_id: 29854d3e276e415980fb685da25f7017
+utc_time_created: '2026-12-25 15:24:39.208734'
