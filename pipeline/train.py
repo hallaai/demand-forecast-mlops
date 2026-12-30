@@ -35,6 +35,8 @@ def register(gold: pd.DataFrame, cfg: dict, cutoff: pd.Timestamp, models: dict, 
                            "horizons": ",".join(map(str, cfg["horizons"])), "n_rows": len(gold)})
         for h, m in models.items():
             mlflow.lightgbm.log_model(m, artifact_path=f"h{h}")
+        from pipeline.importance import summary
+        mlflow.log_dict(summary(gold, models[1]), "importance.json")
         info = mlflow.register_model(f"runs:/{run.info.run_id}/h1", cfg["registry_name"])
     client = MlflowClient()
     client.set_registered_model_alias(cfg["registry_name"], "champion", info.version)

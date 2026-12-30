@@ -47,7 +47,7 @@ table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:10px 12p
 </style>
 <header class="dark"><div class="w" style="padding-bottom:clamp(44px,6vw,80px)">
   <div class="top"><span class="brand"><svg viewBox="0 0 44 52" aria-hidden="true"><defs><linearGradient id="av"><stop offset="0" stop-color="#8fd14a"/><stop offset=".32" stop-color="#c3df78"/><stop offset=".55" stop-color="#eef0a4"/><stop offset=".78" stop-color="#a88a4a"/><stop offset="1" stop-color="#4a3020"/></linearGradient><linearGradient id="as"><stop offset="0" stop-color="#4f9a2f"/><stop offset=".55" stop-color="#36532f"/><stop offset="1" stop-color="#120d0a"/></linearGradient></defs><path d="M22 1c8 0 10 9 13 17 8 17-1 32-13 32S1 35 9 18C12 10 14 1 22 1z" fill="url(#as)"/><path d="M22 5c6 0 7 8 10 15 6 14-1 26-10 26S6 34 12 20c3-7 4-15 10-15z" fill="url(#av)"/><path d="M33 31c2 3 1 7-1 9m-1-19c1 1 2 3 1 5" stroke="#2b1a10" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="22" cy="33" r="7.5" fill="#7c4326"/><circle cx="19.5" cy="30.5" r="2" fill="#b57a4e"/></svg>Demand forecasting on Spark</span><a href="https://github.com/hallaai/demand-forecast-mlops">Code</a></div>
-  <nav class="nav" aria-label="Sections"><a href="#cut-it">Split</a><a href="#spark">Spark</a><a href="#reconciliation">Reconciliation</a><a href="#foundation">Chronos</a><a href="#cold-start">Cold start</a><a href="#split">Leakage</a><a href="#mlops">MLOps</a><a href="#drift">Drift</a><a href="#proof">Tests</a><a href="#data">Data</a><a href="#example">Example</a><a href="#results">Results</a></nav>
+  <nav class="nav" aria-label="Sections"><a href="#cut-it">Split</a><a href="#spark">Spark</a><a href="#reconciliation">Reconciliation</a><a href="#foundation">Chronos</a><a href="#cold-start">Cold start</a><a href="#split">Leakage</a><a href="#mlops">MLOps</a><a href="#drift">Drift</a><a href="#proof">Tests</a><a href="#data">Data</a><a href="#example">Example</a><a href="#importance">Features</a><a href="#results">Results</a></nav>
   <div class="lead" style="margin:clamp(10px,2vw,26px) 0 26px"><h1>Forecast every product, and make it add up</h1><p>A shop plans the next 12 weeks. Buyers need a number for each product, category managers for each category, and logistics for the total. All three must agree.</p></div>
   <dl class="facts"><div><dt>40</dt><dd>products, from avocado to denim jacket</dd></div><div><dt>8</dt><dd>categories, food and clothes</dd></div><div><dt>208</dt><dd>weeks of sales, 4 years</dd></div><div><dt>12</dt><dd>weeks ahead, every week anew</dd></div></dl>
   <div class="cat" id="cat"></div>
@@ -218,6 +218,15 @@ dialog{border:0;border-radius:10px;max-width:520px;width:calc(100% - 32px);paddi
   </div>
   <div class="two" style="margin-top:40px"><div><h3>Safe orders for each product are too much for the category</h3><p style="margin-top:10px">Five products rarely all have their best month at once, so their high quantiles must not be added up. The pipeline adds up whole futures first and reads the quantile last. The shop total is made the same way.</p></div>
   <div><label for="q">Cover this share of futures <output id="qo"></output></label><input id="q" type="range" min="50" max="95" step="5" value="90"><div class="big" id="big"></div><p class="punch" id="extra" style="margin:16px 0 6px"></p><p class="note" id="qn"></p></div></div>
+</div></section>
+
+<section class="milk" id="importance"><div class="w">
+  <div class="lead"><h2>Which features the forecast relies on</h2><p>The model sees 10 features: lags, rolling means, the week of the year and promotion. Two ways to measure how much each one counts. SHAP shows how much each feature moved a prediction. Gain shows how much each feature improved the trees during training. Pick a product to see its own ranking.</p></div>
+  <style>.improw{display:grid;grid-template-columns:120px minmax(0,1fr) 62px;gap:12px;align-items:center;margin:7px 0;font:500 15px Gabarito,sans-serif}.improw i{display:block;height:14px;background:var(--leaf);border-radius:3px}.improw b{font-weight:600;text-align:right}</style>
+  <div class="seg" id="imp-scope" role="group" aria-label="Scope"></div>
+  <div class="seg" id="imp-mode" role="group" aria-label="Measure" style="margin-top:10px"><button data-m="shap">SHAP</button><button data-m="gain">Gain</button></div>
+  <div id="imp" style="margin-top:18px;max-width:720px"></div>
+  <p class="note" id="impnote" style="margin-top:14px"></p>
 </div></section>
 
 <section class="milk" id="results"><div class="w">
@@ -506,7 +515,22 @@ $("four").onclick = (e) => { const b = e.target.closest("button"); if (b) { stat
 $("pace").oninput = (e) => { state.pace = e.target.value / 100; drawShelf(); };
 $("stock").oninput = (e) => { state.stock = +e.target.value; drawShelf(); };
 $("q").oninput = (e) => { state.q = e.target.value / 100; drawQ(); };
-drawCut(); drawPath(); drawRec(); drawScale(); drawCold(); setProduct(state.p);
+const I = D.results.importance, IMP = { scope: "all", mode: "shap" };
+$("imp-scope").innerHTML = ["all", ...Object.keys(I.by_product)].map((k) => `<button data-s="${k}">${k === "all" ? "All products" : k}</button>`).join("");
+$("imp-scope").onclick = (e) => { const b = e.target.closest("button"); if (b) { IMP.scope = b.dataset.s; drawImp(); } };
+$("imp-mode").onclick = (e) => { const b = e.target.closest("button"); if (b) { IMP.mode = b.dataset.m; drawImp(); } };
+function drawImp() {
+  press("imp-scope", "s", IMP.scope); press("imp-mode", "m", IMP.mode);
+  $("imp-mode").style.opacity = IMP.scope === "all" ? 1 : 0.4;
+  const vals = IMP.scope === "all" ? I[IMP.mode] : I.by_product[IMP.scope], max = Math.max(...vals);
+  $("imp").innerHTML = I.features.map((f, i) => [f, vals[i]]).sort((a, b) => b[1] - a[1])
+    .map(([f, v]) => `<div class="improw"><span>${f}</span><i style="width:${(100 * v / max).toFixed(1)}%"></i><b>${v.toFixed(1)}%</b></div>`).join("");
+  $("impnote").textContent = IMP.scope !== "all"
+    ? "SHAP for one product, as a share of its total. Each product ranks the features differently, so the global list hides that."
+    : IMP.mode === "shap" ? "Average size of each feature's SHAP value over the last 52 weeks of all products, as a share of the total."
+    : "Share of the total split gain in LightGBM. Same model, another measure: it counts how much each feature improved the splits.";
+}
+drawImp(); drawCut(); drawPath(); drawRec(); drawScale(); drawCold(); setProduct(state.p);
 let ww = innerWidth; addEventListener("resize", () => { if (innerWidth !== ww) { ww = innerWidth; layout(); drawCold(); drawFan(); drawShelf(); } });
 document.fonts.ready.then(() => { drawCold(); drawFan(); });
 }
