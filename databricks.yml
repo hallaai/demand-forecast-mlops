@@ -55,6 +55,21 @@ resources:
             notebook_path: ./databricks/notebooks/03_forecast_compare.py
             base_parameters: {catalog: "${var.catalog}", horizon_weeks: "${var.horizon_weeks}"}
 
+        # Quantiles that add up (one Spark task per horizon, then one per category), then the
+        # purchasing scenarios (one per product). They branch off medallion: no champion model needed.
+        - task_key: reconcile
+          depends_on: [{task_key: medallion}]
+          notebook_task:
+            notebook_path: ./databricks/notebooks/04_reconcile.py
+            base_parameters: {catalog: "${var.catalog}", scenario_weeks: "12", method: "mint_shrink"}
+          max_retries: 1
+
+        - task_key: scenarios
+          depends_on: [{task_key: reconcile}]
+          notebook_task:
+            notebook_path: ./databricks/notebooks/05_scenarios.py
+            base_parameters: {catalog: "${var.catalog}"}
+
         # Drift check: retrain now if last 4 weeks WAPE is above the threshold.
         - task_key: drift_check
           depends_on: [{task_key: forecast_and_compare}]

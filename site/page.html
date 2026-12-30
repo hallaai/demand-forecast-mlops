@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Keep buying or stop?</title>
+<meta name="claude:search" content="Interactive retail stock simulator for food and clothes. Pick a product, choose to stop, slow, keep or increase purchases, and see whether the shelf runs out or overfills. Also explains forecast reconciliation with a live matrix, and quantile forecasts.">
+<meta name="description" content="Pick a product, choose how much to buy, and see whether the shelf empties or overfills. Demand forecasts that add up, with matrix reconciliation and quantiles.">
+<meta property="og:title" content="Keep buying or stop?"><meta property="og:description" content="A synthetic shop, 40 products, 12 weeks ahead: which purchasing decision empties the shelf, and which one overfills it?">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M16 2c5 0 6 6 8 11 5 10-1 17-8 17S3 23 8 13c2-5 3-11 8-11z' fill='%2320372a'/><path d='M16 5c3 0 4 5 6 10 4 8-1 12-6 12s-10-4-6-12c2-5 3-10 6-10z' fill='%23dfe99a'/><circle cx='16' cy='20' r='5' fill='%238a4b2a'/></svg>">
+<style>
+@font-face{font-family:Gabarito;src:url(/*FONT*/) format("woff2");font-weight:400 900;font-display:swap}
+:root{color-scheme:light;--ground:#dfe99a;--field:#f4f8d6;--ink:#1c3226;--soft:#48604f;--pit:#8a4b2a;--red:#b3261e;--line:#1c322633;transition:none}
+:root[data-dep=Clothes]{--ground:#b8cdf3;--field:#e6eefc;--ink:#14234d;--soft:#43527c;--pit:#8a4b2a;--line:#14234d33}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--ground);color:var(--ink);font:17px/1.5 Gabarito,system-ui,sans-serif;overflow-x:clip;transition:background .3s}
+h1,h2,h3{line-height:1.05;margin:0;text-wrap:balance;font-weight:800;letter-spacing:-.015em}h1{font-size:clamp(36px,5.6vw,60px)}h2{font-size:clamp(28px,4vw,42px)}h3{font-size:20px;line-height:1.2}
+p{margin:0 0 14px;max-width:66ch}a{color:inherit;text-underline-offset:3px}
+.w{max-width:1180px;margin:auto;padding-inline:18px}
+section{padding-block:clamp(44px,6vw,84px)}
+button,select,.btn{font:600 16px/1.2 Gabarito,system-ui,sans-serif;color:inherit;min-height:46px}
+button{cursor:pointer}:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--ink)}
+svg text{font:500 14px Gabarito,sans-serif;fill:var(--ink)}
+.seg{display:flex;flex-wrap:wrap;gap:8px}.seg button{border:2px solid var(--ink);background:none;border-radius:8px;padding:8px 14px}.seg button[aria-pressed=true]{background:var(--ink);color:var(--field)}
+.note{font-size:15px;color:var(--soft)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{display:flex;justify-content:space-between;align-items:center;min-height:60px;gap:12px}.top a{padding:10px 0}
+.head{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px 40px;align-items:end;margin:10px 0 22px}
+.head p{margin:12px 0 0;font-size:19px}
+.pick{display:grid;gap:10px}.pick select{border:2px solid var(--ink);border-radius:8px;background:var(--field);padding:8px 12px;width:100%}
+.four{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:12px}
+.four button{text-align:left;border:2px solid var(--ink);border-radius:8px;background:none;padding:12px 14px;display:grid;gap:4px;align-content:start}
+.four button[aria-pressed=true]{background:var(--ink);color:var(--field)}
+.four b{font-size:18px}.four span{font-weight:400;font-size:15px}.four .out{display:flex;gap:7px;align-items:center;font-weight:700;font-size:17px;margin-top:4px}.four svg{width:20px;height:20px;flex:none}
+.stage{background:var(--field);border-radius:8px;padding:18px}
+.say{display:grid;grid-template-columns:minmax(0,1.5fr) repeat(3,minmax(0,.6fr));gap:12px 26px;align-items:start;margin-bottom:8px}
+.say h2{font-size:clamp(24px,3vw,34px)}.say div b{display:block;font-size:28px;line-height:1.1;font-variant-numeric:tabular-nums}.say div{font-size:15px;color:var(--soft)}.say div b{color:var(--ink)}
+#chart{display:block;width:100%;height:360px;touch-action:pan-y}
+.keys{display:flex;flex-wrap:wrap;gap:4px 20px;font-size:15px;color:var(--soft);margin:6px 0 0}.keys i{display:inline-block;width:22px;height:12px;margin-right:7px;vertical-align:-1px}
+.dials{display:grid;grid-template-columns:1fr 1fr;gap:6px 32px;margin-top:12px}.dials label{font-weight:600}.dials output{float:right;font-variant-numeric:tabular-nums}
+@media(max-width:760px){.head{grid-template-columns:minmax(0,1fr)}.four{grid-template-columns:1fr 1fr}.say{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.say h2{grid-column:1/-1}.say div b{font-size:23px}.say div{font-size:14px}.dials{grid-template-columns:minmax(0,1fr)}.stage{padding:14px 12px}#chart{height:300px}}
+</style>
+<header class="w">
+  <div class="top"><b>Synthetic shop, 40 products</b><a href="https://github.com/hallaai/demand-forecast-mlops">Code on GitHub</a></div>
+  <div class="head">
+    <div><h1>Keep buying or stop?</h1><p>Pick a product and a purchasing decision. The same 200 possible futures of demand run through your shelf, 12 weeks ahead.</p></div>
+    <div class="pick"><div class="seg" id="dep" role="group" aria-label="Department"><button data-v="Food">Food</button><button data-v="Clothes">Clothes</button></div><select id="product" aria-label="Product"></select></div>
+  </div>
+</header>
+<main>
+<div class="w">
+  <div class="four" id="four" role="group" aria-label="Purchasing decision"></div>
+  <div class="stage">
+    <div class="say" aria-live="polite"><h2 id="headline"></h2><div><b id="s1"></b>futures with an empty shelf</div><div><b id="s2"></b>demand lost</div><div><b id="s3"></b><span id="s3t"></span></div></div>
+    <svg id="chart" role="img" aria-label="Stock per week"></svg>
+    <div class="keys"><span><i style="background:var(--ink);height:3px;vertical-align:4px"></i>stock at the end of the week, middle future</span><span><i style="background:color-mix(in srgb,var(--ink) 22%,transparent)"></i>8 of 10 futures</span><span><i style="background:var(--red)"></i>demand nobody could serve, average</span><span id="kw"><i style="background:var(--pit)"></i>thrown away, average</span></div>
+    <div class="dials"><div><label for="pace">Weekly purchase <output id="paceo"></output></label><input id="pace" type="range" min="0" max="200" step="5"></div><div><label for="stock">In stock today <output id="stocko"></output></label><input id="stock" type="range" min="0" step="1"></div></div>
+    <p class="note" id="why" style="margin:6px 0 0"></p>
+  </div>
+</div>
+
+<style>
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px 56px;align-items:start}
+.deep{background:var(--ink);color:var(--field)}.deep .note{color:inherit;opacity:.85}.deep .seg button{border-color:var(--field)}.deep .seg button[aria-pressed=true]{background:var(--ground);color:var(--ink);border-color:var(--ground)}.deep :focus-visible{outline-color:var(--ground)}
+.rows{display:grid;gap:12px;margin-top:20px}.row{display:grid;grid-template-columns:118px minmax(0,1fr) 104px;gap:10px;align-items:center}.row .n{text-align:right;font-variant-numeric:tabular-nums;font-size:16px}
+.bar{height:22px;position:relative}.bar i{position:absolute;left:0;top:0;height:100%;background:var(--ground);border-radius:0 4px 4px 0;transition:width .35s}.bar u{position:absolute;top:-4px;height:30px;width:3px;background:#fff;box-shadow:0 0 0 1.5px var(--ink)}
+.gap{font-size:clamp(20px,2.4vw,26px);font-weight:700;margin:20px 0 0;line-height:1.25}
+.mx{display:grid;gap:3px;margin-top:14px}.mx span{display:grid;place-items:center;min-height:42px;font-size:15px;font-variant-numeric:tabular-nums;border-radius:3px}.mx .l{justify-content:start;background:none!important;color:inherit;font-size:14px;line-height:1.1}.mx .c{background:none!important;color:inherit;font-size:13px;line-height:1.1;text-align:center;min-height:34px}
+@media(max-width:760px){.two{grid-template-columns:minmax(0,1fr)}.row{grid-template-columns:92px minmax(0,1fr) 92px}.mx .l{font-size:12px}.mx .c{font-size:11px;overflow-wrap:anywhere}.mx span{font-size:13px;min-height:38px}}
+</style>
+<div style="height:clamp(44px,6vw,84px)"></div>
+<section class="deep">
+<div class="w">
+  <div class="two" style="align-items:end"><h2>The buyer and the planner get two different numbers</h2><p style="margin:0">One model forecasts <b id="rc1"></b> as a whole, another forecasts each product. Both are reasonable, and they disagree. Reconciliation moves all of them until the products add up to the category.</p></div>
+  <div class="seg" id="method" role="group" aria-label="Reconciliation method" style="margin-top:26px"></div>
+  <p id="mnote" style="margin:14px 0 26px;min-height:3em"></p>
+  <div class="two">
+    <div><h3 id="rtitle"></h3><div class="rows" id="rrows"></div><p class="gap" id="gap"></p><p class="note">White mark: the original forecast. Bar: the forecast after reconciliation. Week 4 ahead, units.</p></div>
+    <div><h3>The matrix that does it</h3><p class="note" style="margin:6px 0 0">New forecasts = matrix × original forecasts. Read a row: how much of each original forecast goes into this new one.</p><div class="mx" id="mx"></div></div>
+  </div>
+</div>
+</section>
+
+<style>
+.big{display:grid;gap:16px;margin-top:22px}.big div{display:grid;gap:5px}.big .t{display:flex;justify-content:space-between;gap:12px;font-weight:600}.big .t b{font-size:24px;font-variant-numeric:tabular-nums}.big i{display:block;height:34px;background:var(--ink);border-radius:0 4px 4px 0;transition:width .3s}.big .x{background:var(--pit)}
+table{border-collapse:collapse;width:100%;margin-top:18px}th,td{text-align:left;padding:10px 12px 10px 0;border-bottom:1px solid var(--line);vertical-align:middle}td.v,th.v{width:34%}thead th{font-weight:600;color:var(--soft);font-size:15px}
+.cell{display:grid;grid-template-columns:52px minmax(0,1fr);gap:8px;align-items:center;font-variant-numeric:tabular-nums}.cell i{height:12px;background:var(--soft);border-radius:0 3px 3px 0}.best .cell i{background:var(--ink)}.best .cell{font-weight:800}
+@media(max-width:600px){.cell{grid-template-columns:1fr}.cell i{display:block}}
+</style>
+<section>
+<div class="w two">
+  <div><h2>Safe orders for each product are too much for the category</h2>
+  <p style="margin-top:16px">A quantile forecast answers "how much covers 9 futures out of 10?". Asked for each product and then added up, it overshoots, because five products rarely all have their best month at once.</p>
+  <p>So the page never adds quantiles. It reconciles whole futures, then reads the quantile at the level you ask about.</p></div>
+  <div><label for="q" style="font-weight:600">Cover this share of futures <output id="qo" style="float:right"></output></label><input id="q" type="range" min="50" max="95" step="5" value="90">
+  <div class="big" id="big"></div><p class="gap" id="extra"></p><p class="note" id="qn"></p></div>
+</div>
+</section>
+
+<section style="background:var(--field)">
+<div class="w">
+  <div class="two" style="align-items:end"><h2>Which method was most accurate</h2><p style="margin:0">Average error as a share of sales, 1 to 12 weeks ahead, over 33 start weeks on each of 5 synthetic datasets. Shorter is better.</p></div>
+  <table><thead><tr><th>Method</th><th class="v">Category error</th><th class="v">Product error</th></tr></thead><tbody id="res"></tbody></table>
+  <div class="two" style="margin-top:26px"><p id="r1"></p><p id="r2"></p></div>
+</div>
+</section>
+
+<style>
+.flow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:26px;margin:26px 0 22px}.flow svg{width:100%;height:96px;display:block;margin-bottom:12px}.flow p{margin:6px 0 0}
+.tree{display:grid;gap:8px;margin-top:18px}.tree div{display:flex;gap:4px;height:44px}.tree span{flex:1;background:var(--ink);color:var(--field);display:grid;place-items:center;font-size:15px;border-radius:3px;overflow:hidden}.tree .s span{background:var(--soft)}.tree .d span{background:none;border:2px solid var(--ink);color:var(--ink)}
+code{font-size:.92em}ul{padding-left:20px;margin:16px 0 0}li{margin-bottom:10px;max-width:66ch}
+@media(max-width:760px){.flow{grid-template-columns:minmax(0,1fr)}.tree span{font-size:12px}}
+footer .btn{display:inline-flex;align-items:center;padding:12px 20px;background:var(--ground);color:var(--ink);border-radius:8px;text-decoration:none;margin:0 10px 10px 0}
+</style>
+<section>
+<div class="w">
+  <div class="two" style="align-items:end"><h2>On Databricks each category is its own task</h2><p style="margin:0">Categories share no products, so no worker ever needs the whole matrix. Spark splits the work three times, and the results land in Unity Catalog tables.</p></div>
+  <div class="flow" id="flow"></div>
+  <p class="note">The three notebooks were run on a local Spark, and a test checks that Spark and plain Python give the same numbers. They have not been run in a Databricks workspace.</p>
+</div>
+</section>
+
+<section style="background:var(--field)">
+<div class="w two">
+  <div><h2>Two levels here, more if you have them</h2><p style="margin-top:16px">Category and product are enough to show the idea. The same code takes any nesting: list the columns from coarse to fine, and it builds the matrix. The tests run it with four levels.</p><p>With a deeper tree, one Spark task takes one whole top branch instead of one category.</p>
+  <p><code>summing_matrix(dim, ["total", "department", "category"])</code></p></div>
+  <div class="tree" aria-label="Example of a deeper hierarchy"><div><span>Shop</span></div><div><span>Food</span><span>Clothes</span></div><div class="s"><span>Fruit</span><span>Dairy</span><span>Tops</span><span>Knitwear</span></div><div class="d"><span>Lime</span><span>Kiwi</span><span>Feta</span><span>Butter</span><span>Polo</span><span>Shirt</span><span>Knit</span><span>Vest</span></div></div>
+</div>
+</section>
+
+<section class="deep"><footer class="w">
+  <h2>What this cannot show</h2>
+  <ul><li>All sales, stock and purchase figures are synthetic. The page shows how the method behaves, not how well it would do in a real shop.</li>
+  <li>The data holds true demand. In real sales data an empty shelf looks like zero demand, and that has to be corrected before forecasting.</li>
+  <li>The usual purchase is simply the average of the last 13 weeks' sales. There is no order size, supplier delay beyond a fixed lead time, or price.</li>
+  <li>"Overstock" means more than 8 weeks of sales left, or more than 10% thrown away. "Runs out" means at least half of the futures hit an empty shelf. Change the limits and the verdicts change.</li>
+  <li>The page uses 200 futures to stay small, the pipeline uses 1,000, so borderline verdicts can differ.</li></ul>
+  <p style="margin:28px 0 0"><a class="btn" href="https://github.com/hallaai/demand-forecast-mlops">View the code</a><a class="btn" href="https://hallaai.github.io/hallaai/">More by the author</a></p>
+  <p class="note">Methods: Wickramasuriya, Athanasopoulos and Hyndman (2019) for minimum-trace reconciliation; Schäfer and Strimmer (2005) for the shrunk covariance; Hyndman and Athanasopoulos, Forecasting: Principles and Practice, chapter 11.</p>
+</footer></section>
+</main>
+<script>
+/*SIM*/
+</script>
+<script>
+{
+const D = /*DATA*/;
+const $ = (id) => document.getElementById(id), H = 12;
+const fmt = (x) => Math.round(x).toLocaleString("en-US"), pct = (x, d = 0) => (100 * x).toFixed(d) + "%";
+const byId = Object.fromEntries(D.products.map((p) => [p.id, p]));
+const SC = [["Stop", 0], ["Slow down", 0.5], ["Keep buying", 1], ["Buy more", 1.5]];
+const state = { p: D.products.find((p) => p.name === "Avocado"), pace: 1, stock: 0, method: "none", q: 0.9 };
+const LOOK = { "runs out": "Runs out", overstock: "Overstock", balanced: "Balanced" };
+const ICON = {
+  "runs out": '<rect x="2" y="15" width="16" height="3"/><path d="M3 4v10M17 4v10" stroke="currentColor" stroke-width="1.5" stroke-dasharray="2 2"/>',
+  balanced: '<rect x="2" y="15" width="16" height="3"/><rect x="3.5" y="9" width="6" height="5"/><rect x="10.5" y="9" width="6" height="5"/>',
+  overstock: '<rect x="2" y="15" width="16" height="3"/><path d="M3.5 9h6v5h-6zM10.5 9h6v5h-6zM3.5 3h6v5h-6zM10.5 3h6v5h-6z"/>' };
+const icon = (o) => `<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">${ICON[o]}</svg>`;
+const run = (pace) => { const p = state.p, s = simulate(p.paths, state.stock, p.usual, pace, p.lead, p.life); return { s, v: verdict(s, p.paths) }; };
+const inWeek = (v) => v.outcome === "runs out" ? `by week ${v.run_out_week}` : v.outcome === "overstock" ? (v.waste_share > WASTE_SHARE ? `${pct(v.waste_share)} thrown away` : `${Math.round(v.end_cover_weeks)} weeks left over`) : "";
+
+function setProduct(p) {
+  state.p = p; state.pace = 1; state.stock = p.stock;
+  document.documentElement.dataset.dep = p.department;
+  document.querySelectorAll("#dep button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.v === p.department));
+  const cats = D.categories.filter((c) => c.department === p.department);
+  $("product").innerHTML = cats.map((c) => `<optgroup label="${c.name}">${c.ids.map((i) => `<option value="${i}">${byId[i].name}</option>`).join("")}</optgroup>`).join("");
+  $("product").value = p.id;
+  $("stock").max = Math.max(10, Math.round(p.usual * (p.department === "Food" ? 6 : 16)));
+  drawShelf(); drawRec(); drawQ();
+}
+function drawShelf() {
+  const p = state.p, { s, v } = run(state.pace);
+  $("pace").value = state.pace * 100; $("stock").value = state.stock;
+  $("paceo").textContent = `${fmt(p.usual * state.pace)} units (${pct(state.pace)} of usual)`;
+  $("stocko").textContent = `${fmt(state.stock)} units`;
+  $("four").innerHTML = SC.map(([name, k]) => { const r = run(k).v; return `<button data-k="${k}" aria-pressed="${k === state.pace}"><b>${name}</b><span>${fmt(p.usual * k)} a week</span><span class="out">${icon(r.outcome)}${LOOK[r.outcome]}</span><span>${inWeek(r) || "within limits"}</span></button>`; }).join("");
+  $("headline").textContent = v.outcome === "runs out" ? `${p.name}: by week ${v.run_out_week}, half the futures have hit an empty shelf`
+    : v.outcome === "overstock" ? (v.waste_share > WASTE_SHARE ? `${p.name}: ${pct(v.waste_share)} ends up in the bin` : `${p.name}: ${Math.round(v.end_cover_weeks)} weeks of sales still in stock at the end`)
+    : `${p.name}: enough stock, not too much`;
+  $("s1").textContent = pct(v.p_run_out); $("s2").textContent = pct(v.lost_share);
+  $("s3").textContent = p.life == null ? v.end_cover_weeks.toFixed(1) : fmt(v.waste_units); $("s3t").textContent = p.life == null ? "weeks of sales left at the end" : "units thrown away";
+  $("kw").hidden = p.life == null;
+  const past = p.history.reduce((a, b) => a + b, 0) / p.history.length, next = p.paths.flat().reduce((a, b) => a + b, 0) / p.paths.length / H, ch = next / past - 1;
+  $("why").textContent = `Usual purchase: ${fmt(p.usual)} a week, what sold on average over the last 13 weeks. The forecast for the next 12 is ${fmt(next)} a week${Math.abs(ch) < 0.03 ? ", about the same" : `, ${pct(Math.abs(ch))} ${ch > 0 ? "more" : "less"}`}. ${p.lead === 1 ? "The order for week 1 is" : `Orders for weeks 1 to ${p.lead} are`} already placed.${p.life == null ? "" : ` Sells for ${p.life} more week${p.life > 1 ? "s" : ""} after the week it arrives.`}`;
+  drawChart(s, v);
+}
+function drawChart(s, v) {
+  const svg = $("chart"), W = svg.clientWidth || 900, Hh = svg.clientHeight || 340, L = 46, R = 12, T = 22, B = 30, p = state.p;
+  const col = (m, t) => m.map((r) => r[t]), mean = (m, t) => col(m, t).reduce((a, b) => a + b, 0) / m.length;
+  const lo = [state.stock], mid = [state.stock], hi = [state.stock], lost = [], bin = [];
+  for (let t = 0; t < H; t++) { const c = col(s.level, t); lo.push(quantile(c, 0.1)); mid.push(quantile(c, 0.5)); hi.push(quantile(c, 0.9)); lost.push(mean(s.lost, t)); bin.push(mean(s.waste, t)); }
+  const next = p.paths.flat().reduce((a, b) => a + b, 0) / p.paths.length / H, limit = OVERSTOCK_COVER * next, showLimit = p.life == null;
+  const top = Math.max(...hi, next * 1.2, showLimit ? limit * 1.08 : 0), low = Math.max(...lost.map((x, t) => x + bin[t]), top * 0.12);
+  const x = (i) => L + (i / H) * (W - L - R), y = (u) => T + ((top - u) / (top + low)) * (Hh - T - B), bw = Math.min(34, ((W - L - R) / H) * 0.62);
+  const step = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000].find((k) => (top + low) / k <= 6) || 5000;
+  let g = "";
+  for (let u = -Math.floor(low / step) * step; u <= top; u += step) g += `<line x1="${L}" x2="${W - R}" y1="${y(u)}" y2="${y(u)}" stroke="var(--line)" stroke-width="${u === 0 ? 0 : 1}"/><text x="${L - 8}" y="${y(u) + 5}" text-anchor="end">${fmt(Math.abs(u))}</text>`;
+  const pts = (a) => a.map((u, i) => `${x(i)},${y(u)}`);
+  g += `<polygon points="${[...pts(hi), ...pts(lo).reverse()].join(" ")}" fill="var(--ink)" fill-opacity=".2"/>`;
+  if (showLimit) g += `<line x1="${L}" x2="${W - R}" y1="${y(limit)}" y2="${y(limit)}" stroke="var(--ink)" stroke-dasharray="6 5"/><text x="${W - R}" y="${y(limit) - 6}" text-anchor="end">8 weeks of sales: more is overstock</text>`;
+  for (let t = 0; t < H; t++) { const a = y(0) + 1, h1 = y(0) - y(lost[t]), h2 = y(0) - y(bin[t]);
+    if (h1 > 0.5) g += `<rect x="${x(t + 1) - bw}" y="${a}" width="${bw}" height="${h1}" fill="var(--red)"/>`;
+    if (h2 > 0.5) g += `<rect x="${x(t + 1) - bw}" y="${a + h1 + (h1 > 0.5 ? 2 : 0)}" width="${bw}" height="${h2}" fill="var(--pit)"/>`; }
+  g += `<line x1="${L}" x2="${W - R}" y1="${y(0)}" y2="${y(0)}" stroke="var(--ink)" stroke-width="2"/><polyline points="${pts(mid).join(" ")}" fill="none" stroke="var(--ink)" stroke-width="3" stroke-linejoin="round"/><circle cx="${x(0)}" cy="${y(state.stock)}" r="5" fill="var(--ink)"/>`;
+  for (let i = 0; i <= H; i += W < 560 ? 4 : 1) g += `<text x="${x(i)}" y="${Hh - 6}" text-anchor="${i === 0 ? "start" : i === H ? "end" : "middle"}">${i === 0 ? "today" : W < 560 || i === H ? "week " + i : i}</text>`;
+  g += `<g id="tip" visibility="hidden"><line id="tl" y1="${T}" y2="${Hh - B}" stroke="var(--ink)"/><rect id="tb" width="178" height="${p.life == null ? 66 : 84}" rx="5" fill="var(--ink)"/><text id="tt" style="fill:var(--field)"></text></g>`;
+  svg.setAttribute("viewBox", `0 0 ${W} ${Hh}`); svg.innerHTML = g;
+  svg.onpointermove = (e) => { const i = Math.max(1, Math.min(H, Math.round(((e.clientX - svg.getBoundingClientRect().left - L) / (W - L - R)) * H))), bx = Math.min(Math.max(x(i) + 10, L), W - 182 - (x(i) > W / 2 ? W - x(i) + 8 : 0));
+    $("tl").setAttribute("x1", x(i)); $("tl").setAttribute("x2", x(i)); $("tb").setAttribute("x", bx); $("tb").setAttribute("y", T);
+    const lines = [`Week ${i}`, `Stock ${fmt(mid[i])} (${fmt(lo[i])} to ${fmt(hi[i])})`, `Lost sales ${fmt(lost[i - 1])}`, ...(p.life == null ? [] : [`Thrown away ${fmt(bin[i - 1])}`])];
+    $("tt").innerHTML = lines.map((l, j) => `<tspan x="${bx + 10}" y="${T + 19 + j * 18}">${l}</tspan>`).join(""); $("tip").setAttribute("visibility", "visible"); };
+  svg.onpointerleave = () => $("tip").setAttribute("visibility", "hidden");
+}
+const M = { none: ["None", "Every forecast stays as its own model made it. The numbers do not add up."],
+  bottom_up: ["Bottom-up", "Trust the products and add them up. What the category model knew is thrown away."],
+  top_down: ["Top-down", "Trust the category and split it by last year's shares. What the product models knew is thrown away."],
+  ols: ["OLS", "Use every forecast, all trusted equally: the smallest total change that makes them add up."],
+  wls_struct: ["WLS, by size", "Use every forecast, and expect a sum of five products to be five times as noisy (in variance) as one."],
+  wls_var: ["WLS, by error", "Use every forecast. Those with larger past errors move more."],
+  mint_shrink: ["MinT", "Use every forecast. Also counts which errors tend to happen together, with a covariance matrix shrunk to stay stable."] };
+function drawRec() {
+  const c = D.categories.find((k) => k.name === state.p.category), n = c.base.length, id = (i, j) => +(i === j);
+  const P = state.method === "none" ? c.base.map((_, i) => c.base.map((_, j) => id(i, j))) : c.P[state.method];
+  let y = P.map((r) => r.reduce((s, a, j) => s + a * c.base[j], 0));
+  if (state.method !== "none") { y = y.map((v) => Math.max(0, v)); y[0] = y.slice(1).reduce((a, b) => a + b, 0); }
+  const names = [c.name, ...c.ids.map((i) => byId[i].name)], sum = y.slice(1).reduce((a, b) => a + b, 0), max = Math.max(...c.base, ...y, sum);
+  $("rc1").textContent = c.name.toLowerCase(); $("rtitle").textContent = `${c.name}, forecast for week 4`;
+  $("method").innerHTML = Object.entries(M).map(([k, [t]]) => `<button data-m="${k}" aria-pressed="${k === state.method}">${t}</button>`).join("");
+  $("mnote").textContent = M[state.method][1];
+  const row = (nm, v, b) => `<div class="row"><span>${nm}</span><span class="bar"><i style="width:${(100 * v) / max}%"></i>${b == null ? "" : `<u style="left:calc(${(100 * b) / max}% - 1px)"></u>`}</span><span class="n">${b == null || state.method === "none" ? fmt(v) : `${fmt(b)} to ${fmt(v)}`}</span></div>`;
+  $("rrows").innerHTML = row(c.name, y[0], c.base[0]) + row("Sum of products", sum, null) + `<div style="border-top:1px solid;opacity:.4"></div>` + names.slice(1).map((nm, i) => row(nm, y[i + 1], c.base[i + 1])).join("");
+  const gap = y[0] - sum;
+  $("gap").textContent = Math.abs(gap) < 0.5 ? "The products add up to the category." : `${fmt(Math.abs(gap))} units ${gap > 0 ? "missing from" : "too many in"} the product forecasts.`;
+  $("mx").style.gridTemplateColumns = `minmax(64px,1.5fr) repeat(${n},minmax(0,1fr))`;
+  const short = (s) => s.split(" ").pop();
+  $("mx").innerHTML = `<span class="c"></span>${names.map((s) => `<span class="c">${short(s)}</span>`).join("")}` + P.map((r, i) => `<span class="l">${names[i]}</span>` + r.map((a, j) => { const k = Math.min(1, Math.abs(a)), t = Math.abs(a) < 0.005 ? "0" : a.toFixed(2).replace("-", "−"); return `<span title="${names[j]} into ${names[i]}" style="background:color-mix(in srgb,${a >= 0 ? "var(--ground)" : "#f0a58f"} ${Math.round(8 + 92 * k)}%,var(--ink));color:${k > 0.42 ? "var(--ink)" : "var(--field)"}">${t}</span>`; }).join("")).join("");
+}
+function drawQ() {
+  const c = D.categories.find((k) => k.name === state.p.category), q = state.q, tot = (p) => p.paths.map((r) => r[0] + r[1] + r[2] + r[3]);
+  const parts = c.ids.map((i) => tot(byId[i])), all = parts[0].map((_, i) => parts.reduce((s, a) => s + a[i], 0));
+  const a = parts.reduce((s, v) => s + quantile(v, q), 0), b = quantile(all, q), covered = all.filter((v) => v <= a).length / all.length;
+  $("qo").textContent = pct(q); $("q").value = q * 100;
+  $("big").innerHTML = [["Five product answers, added up", a, "x"], [`One answer for ${c.name.toLowerCase()}`, b, ""]].map(([t, v, k]) => `<div><span class="t"><span>${t}</span><b>${fmt(v)}</b></span><i class="${k}" style="width:${(100 * v) / Math.max(a, b)}%"></i></div>`).join("");
+  $("extra").textContent = Math.abs(a - b) < 0.5 ? "No difference here." : a > b ? `${fmt(a - b)} units you did not need, ${pct(a / b - 1)} more.` : `${fmt(b - a)} units short.`;
+  $("qn").textContent = `Demand of ${c.name.toLowerCase()} over the next 4 weeks. The added-up order would cover ${pct(covered)} of futures, not ${pct(q)}. Products still need their own buffer if each must stay on the shelf.`;
+}
+{ const w = D.results.wape, mx = Math.max(...Object.values(w).map((r) => r.product)), order = ["none", "bottom_up", "top_down", "ols", "wls_struct", "wls_var", "mint_shrink"];
+  const cell = (v) => `<div class="cell"><span>${pct(v, 1)}</span><i style="width:${(100 * v) / mx}%"></i></div>`;
+  $("res").innerHTML = order.map((k) => `<tr class="${k === "top_down" || k === "mint_shrink" ? "best" : ""}"><td>${k === "none" ? "None (does not add up)" : M[k][0]}</td><td>${cell(w[k].category)}</td><td>${cell(w[k].product)}</td></tr>`).join("");
+  $("r1").textContent = `Top-down has the lowest product error here, ${pct(w.top_down.product, 1)} against ${pct(w.mint_shrink.product, 1)} for MinT. That flatters it: in this synthetic shop, products keep steady shares of their category and none are launched or dropped. MinT does not depend on that, so the pipeline uses it. Bottom-up was worst on both levels in all 5 datasets.`;
+  const c = D.results.coverage; $("r2").textContent = `The 90% quantile covered ${pct(c["0.9"].category, 1)} of category weeks and ${pct(c["0.9"].product, 1)} of product weeks, so the ranges are slightly too narrow. The 10% quantile was right, at ${pct(c["0.1"].category, 1)} and ${pct(c["0.1"].product, 1)}.`; }
+{ const box = (n, per) => { const w = 300 / per, h = 90 / Math.ceil(n / per); let s = ""; for (let i = 0; i < n; i++) s += `<rect x="${(i % per) * w + 1.5}" y="${Math.floor(i / per) * h + 1.5}" width="${w - 3}" height="${h - 3}" fill="var(--ink)"/>`; return `<svg viewBox="0 0 300 90" preserveAspectRatio="none" aria-hidden="true">${s}</svg>`; };
+  $("flow").innerHTML = [[12, 6, "Forecast: 12 tasks", "One per week ahead. A LightGBM across all products, and a small model per category."], [8, 4, "Reconcile: 8 tasks", "One per category. 1,000 futures that add up, then P10, P50 and P90 at both levels."], [40, 10, "Scenarios: 40 tasks", "One per product. Stop, slow down, keep or buy more, on the same futures."]].map(([n, per, t, d]) => `<div>${box(n, per)}<h3>${t}</h3><p>${d}</p></div>`).join(""); }
+$("dep").onclick = (e) => { const v = e.target.dataset.v; if (v && v !== state.p.department) setProduct(D.products.find((p) => p.name === (v === "Food" ? "Avocado" : "Wool jumper"))); };
+$("product").onchange = (e) => setProduct(byId[e.target.value]);
+$("four").onclick = (e) => { const b = e.target.closest("button"); if (b) { state.pace = +b.dataset.k; drawShelf(); document.querySelector(`#four [data-k="${state.pace}"]`).focus({ preventScroll: true }); } };
+$("pace").oninput = (e) => { state.pace = e.target.value / 100; drawShelf(); };
+$("stock").oninput = (e) => { state.stock = +e.target.value; drawShelf(); };
+$("method").onclick = (e) => { const m = e.target.dataset.m; if (m) { state.method = m; drawRec(); document.querySelector(`#method [data-m="${m}"]`).focus({ preventScroll: true }); } };
+$("q").oninput = (e) => { state.q = e.target.value / 100; drawQ(); };
+setProduct(state.p);
+const ro = new ResizeObserver(() => drawShelf()); ro.observe(document.querySelector(".stage"));
+}
+</script>
+</body>
+</html>

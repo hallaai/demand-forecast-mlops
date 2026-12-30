@@ -15,10 +15,10 @@ def supervised(gold: pd.DataFrame, h: int) -> pd.DataFrame:
     return d.dropna(subset=["target"] + FEATURES)
 
 
-def fit(gold: pd.DataFrame, h: int, seed: int = 0) -> lgb.LGBMRegressor:
+def fit(gold: pd.DataFrame, h: int, seed: int = 0, n_jobs: int | None = None) -> lgb.LGBMRegressor:
     d = supervised(gold, h)
     model = lgb.LGBMRegressor(n_estimators=300, learning_rate=0.05, num_leaves=31,
-                              objective="poisson", random_state=seed, verbose=-1)
+                              objective="poisson", random_state=seed, verbose=-1, n_jobs=n_jobs)
     model.fit(d[FEATURES], d["target"])
     return model
 

@@ -3,8 +3,12 @@
 How I run a forecasting model in production on Databricks: a scheduled job with a task graph,
 a model registry in Unity Catalog with versions and aliases, scheduled and drift-triggered
 retraining, rollback, access by role, and forecasts compared with what actually happened.
+Category and product forecasts are [reconciled](#reconciliation-forecasts-that-add-up) so they add up,
+and feed [purchasing scenarios](#purchasing-scenarios).
 
-![Job graph: medallion, train, forecast_and_compare, drift_check, retrain_on_drift](docs/job_graph.png)
+**Interactive page:** https://hallaai.github.io/demand-forecast-mlops/
+
+![Job graph: medallion, then train, forecast_and_compare, drift_check, retrain_on_drift, and in parallel reconcile, scenarios](docs/job_graph.png)
 
 **All data is synthetic** (`pipeline/synthetic.py`): 200 weekly series with trend, yearly
 seasonality, promotions and stock-out zeros. The pipeline logic runs locally (a weekly replay);
@@ -17,6 +21,8 @@ the Databricks job files are written against the platform APIs but are not run i
 - [Model registry, versions and aliases](#model-registry-versions-and-aliases)
 - [Retraining and rollback](#retraining-and-rollback)
 - [Forecast vs actual](#forecast-vs-actual)
+- [Reconciliation: forecasts that add up](#reconciliation-forecasts-that-add-up)
+- [Purchasing scenarios](#purchasing-scenarios)
 - [Data example: one series through the pipeline](#data-example-one-series-through-the-pipeline)
 - [Administration and access (Unity Catalog)](#administration-and-access-unity-catalog)
 - [Run it](#run-it)
@@ -45,6 +51,7 @@ databricks bundle run demand_forecast_weekly -t dev   # run once now
 * **Task graph** (shown above): `ingest → medallion → train → forecast_and_compare → drift_check`, and
   `drift_check` is a *condition task* — `retrain_on_drift` runs only if the 4-week WAPE is above the
   threshold. The threshold is passed between tasks as a task value (`dbutils.jobs.taskValues`).
+* **Side branch:** `medallion → reconcile → scenarios`. It trains its own models, so it does not wait for `champion`.
 * **Retries:** `medallion` and `train` retry on transient failure; the graph stops if a task fails.
 * **Orchestration:** the job is a Databricks Job (the task graph above). Ingestion is a separate
   **Lakeflow Declarative Pipeline (DLT)**, `sales_ingest`, run as the first task (`pipeline_task`).
@@ -60,6 +67,8 @@ databricks bundle run demand_forecast_weekly -t dev   # run once now
 | silver/gold | `pipeline/medallion.py` | `databricks/notebooks/01_medallion.py` | clean to silver, add features (lags, rolling means, calendar, promo) in gold |
 | train | `pipeline/train.py` | `databricks/notebooks/02_train_register.py` | LightGBM (Poisson), logged and registered in the UC registry |
 | forecast + compare | `pipeline/run_weekly.py` | `databricks/notebooks/03_forecast_compare.py` | score `@champion`, store forecasts, compare with actuals, publish `wape_4w` |
+| reconcile | `pipeline/reconcile.py`, `pipeline/paths.py` | `databricks/notebooks/04_reconcile.py` | quantile forecasts of categories and products that add up |
+| scenarios | `pipeline/scenarios.py` | `databricks/notebooks/05_scenarios.py` | runs out, balanced or overstock, per product and purchasing decision |
 | report | `pipeline/report.py` | — | forecast-vs-actual charts |
 
 Each medallion layer is a pure function, so a rerun gives the same result.
@@ -98,6 +107,55 @@ the target week arrives. Totals over all 200 series.*
 
 *By segment: the model tracks hits and the middle well; sparse items are the hard case (high WAPE),
 which is where you decide on calibrated quantiles rather than a point forecast.*
+
+## Reconciliation: forecasts that add up
+
+One model forecasts a category, another forecasts its products, and the products do not add up to the
+category. Reconciliation multiplies all forecasts by one matrix so that they do: `y_tilde = S G y_hat`,
+where `S` says which products make up which category. The methods differ in `G`.
+
+`python -m pipeline.evaluate`: 8 categories with 5 products each (`pipeline/retail.py`), 1 to 12 weeks
+ahead, 33 start weeks, mean of 5 synthetic datasets. WAPE, lower is better:
+
+| Method | Uses | Category | Product | Adds up |
+|---|---|---|---|---|
+| none | each model on its own | 15.3% | 29.4% | no |
+| bottom-up | products only | 18.7% | 29.4% | yes |
+| top-down | category only, last year's shares | 15.3% | **25.3%** | yes |
+| OLS | all, trusted equally | 15.3% | 28.2% | yes |
+| WLS (structural) | all, variance grows with the number of products | 16.0% | 28.1% | yes |
+| WLS (variance) | all, weighted by past errors | 15.8% | 27.6% | yes |
+| MinT (shrink) | all, plus which errors move together | 15.4% | 27.4% | yes |
+
+* Bottom-up was the worst method on both levels in all 5 datasets.
+* Top-down wins on products here because the synthetic products keep steady shares of their category.
+  Launches, delistings and substitutions break that, so the pipeline defaults to MinT.
+* **Quantiles are not additive.** Summed product P90s were 17% above the category P90 and covered 96% of
+  weeks. So whole futures are reconciled, and quantiles are read from them at any level. The P90
+  covered 85.8% (category) and 87.9% (product) of weeks: slightly too narrow.
+
+**More levels.** Two are enough here. `summing_matrix(dim, ["total", "department", "category", "subgroup"])`
+builds the matrix for any nesting, and the rest does not change (tested with four levels).
+
+**Distributed.** Categories share no products, so each is reconciled in its own Spark task
+(`groupBy("category").applyInPandas`) and no worker needs the whole matrix. With a deeper tree, group by the
+coarsest level. Base forecasts run one task per horizon, scenarios one per product
+(`pipeline/spark_tasks.py`).
+
+## Purchasing scenarios
+
+The same 1,000 demand paths run through the stock of each product under four decisions: stop (0% of the usual
+weekly purchase), slow down (50%), keep buying (100%), buy more (150%). Orders already placed still arrive,
+unmet demand is lost, and food past its shelf life is thrown away.
+
+| Outcome | Rule |
+|---|---|
+| runs out | at least half of the futures hit an empty shelf within 12 weeks |
+| overstock | more than 8 weeks of sales left at the end, or more than 10% thrown away |
+| balanced | neither |
+
+The [page](https://hallaai.github.io/demand-forecast-mlops/) runs the same simulation in the browser. Rebuild it
+with `python site/build.py`; a test checks that the JavaScript and Python versions agree.
 
 ## Data example: one series through the pipeline
 
@@ -197,9 +255,11 @@ Example grants: [`databricks/governance.sql`](databricks/governance.sql).
 
 ```bash
 pip install -r requirements.txt
-pytest -q                                   # 4 tests: no future leakage, target definition, dense grid
+pytest -q                                   # leakage, reconciliation, scenarios; Spark test if pyspark is installed
 python -m pipeline.run_weekly --env dev     # weekly replay -> artifacts/run_dev.json
 python -m pipeline.report dev               # -> docs/forecast_vs_actual.png
+python -m pipeline.evaluate                 # reconciliation methods -> docs/reconciliation_results.json
+python site/build.py                        # -> index.html
 python databricks/render_job.py             # -> docs/job_graph.png, docs/run_history.png
 mlflow ui --backend-store-uri sqlite:///artifacts/mlflow.db   # browse runs and versions
 ```
@@ -208,7 +268,9 @@ mlflow ui --backend-store-uri sqlite:///artifacts/mlflow.db   # browse runs and 
 
 * Synthetic data only. The numbers show the mechanics, not model quality on real demand.
 * The Databricks job, notebooks and grants are written against the platform APIs but not run in a
-  workspace here; the executable part is the local replay.
+  workspace here. Notebooks 01, 04 and 05 were run on a local Spark; the rest is covered by the local replay.
+* 04 and 05 need two reference tables, `dim_series` and `inventory`. `00_seed_synthetic.py` creates them in dev.
+* The scenarios assume true demand. Real sales with empty shelves need correcting first.
 * WAPE on the first chart is over the total across series; per-segment WAPE (second chart) is higher
   and matters more for stock decisions.
 * The gate that blocks a candidate worse than the champion, and the raw ingestion job, are described
