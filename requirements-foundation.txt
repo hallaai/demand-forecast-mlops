@@ -1,0 +1,5 @@
+# Chronos and the PyTorch cold-start network. Not needed for the weekly job.
+-r requirements.txt
+torch>=2.4
+chronos-forecasting>=2.0
+scipy>=1.11

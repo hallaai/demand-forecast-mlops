@@ -62,6 +62,17 @@ def make_retail_sales(n_weeks: int = 208, seed: int = 7) -> pd.DataFrame:
     return pd.concat(out, ignore_index=True)
 
 
+def with_lifecycle(sales: pd.DataFrame, launched: dict[str, int], ended: dict[str, int]) -> pd.DataFrame:
+    """Products that start or stop selling. {name: weeks ago}. Rows before a launch and after an end are absent, as in a real feed."""
+    dim = dim_series().set_index("product")["series_id"]
+    weeks, keep = np.sort(sales["week"].unique()), np.ones(len(sales), dtype=bool)
+    for name, ago in launched.items():
+        keep &= ~((sales["series_id"] == dim[name]) & (sales["week"] < weeks[-ago])).to_numpy()
+    for name, ago in ended.items():
+        keep &= ~((sales["series_id"] == dim[name]) & (sales["week"] >= weeks[-ago])).to_numpy()
+    return sales[keep].reset_index(drop=True)
+
+
 def make_inventory(sales: pd.DataFrame) -> pd.DataFrame:
     """Synthetic stock position. `usual` is the mean weekly sale of the last 13 weeks: "we buy what we sold".
 

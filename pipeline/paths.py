@@ -55,7 +55,7 @@ def forecast_horizon(gold: pd.DataFrame, C: np.ndarray, cutoff: int, h: int,
     out[row, k + col] = fit(gold[gold["week"] <= weeks[cutoff]], h, n_jobs=n_jobs).predict(feats[FEATURES])
 
     woy = pd.DatetimeIndex(weeks).isocalendar().week.to_numpy(dtype=float)
-    units = gold.pivot(index="week", columns="series_id", values="units").to_numpy(dtype=float)
+    units = gold.pivot(index="week", columns="series_id", values="units").fillna(0).to_numpy(dtype=float)
     train = np.arange(13, cutoff - h + 1)
     for a in range(k):
         y = np.log1p(units @ C[a])

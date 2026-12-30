@@ -27,7 +27,8 @@ def export() -> dict:
     sales, dim = make_retail_sales(), dim_series()
     inv = make_inventory(sales).set_index("series_id")
     gold = m.gold(m.silver(m.bronze(sales))).merge(dim[["series_id", "category"]], on="series_id")
-    base = pd.concat([forecast_task(gold.assign(horizon=h), WEEKS) for h in range(1, WEEKS + 1)])
+    base = pd.concat([forecast_task(g.assign(horizon=h), WEEKS) for _, g in gold.groupby("category", sort=False)
+                      for h in range(1, WEEKS + 1)])                       # one category at a time, as the Spark job does
     units = sales.pivot(index="week", columns="series_id", values="units")
     products, categories = [], []
     for cat, part in base.groupby("category", sort=False):
@@ -49,13 +50,23 @@ def export() -> dict:
         shares = units[ids[1:]].tail(52).sum().to_numpy(dtype=float)
         categories.append({"name": cat, "department": dim.loc[ids[1], "department"], "ids": [int(x) for x in ids[1:]],
                            "base": np.round(final, 2).tolist(),
+                           "history": units[ids[1:]].sum(axis=1).astype(int).tolist(),
                            "P": {k: np.round(projection(S, k, resid, shares), 4).tolist() for k in METHODS}})
     products.sort(key=lambda p: p["id"])
-    runs = json.loads((ROOT / "docs/reconciliation_results.json").read_text())
-    mean = lambda f: float(np.mean([f(r) for r in runs]))                                      # noqa: E731
-    results = {"wape": {k: {lv: mean(lambda r: r["wape"][k][lv]) for lv in ("category", "product")} for k in runs[0]["wape"]},
-               "coverage": {q: {lv: mean(lambda r: r["coverage"][q][lv]) for lv in ("category", "product")} for q in runs[0]["coverage"]},
-               "summed_p90_excess": mean(lambda r: r["summed_p90_excess"]), "summed_p90_coverage": mean(lambda r: r["summed_p90_coverage"])}
+    load = lambda name: json.loads((ROOT / f"docs/{name}.json").read_text())                    # noqa: E731
+
+    def mean(x):
+        """Average a list of equally shaped nested dicts, one per dataset."""
+        if isinstance(x[0], dict):
+            return {k: mean([r[k] for r in x]) for k in x[0] if k != "seed"}
+        return round(float(np.mean(x)), 5)
+
+    recon = mean([{k: r[k] for k in ("coverage", "summed_p90_excess", "summed_p90_coverage")} for r in load("reconciliation_results")])
+    results = {"fusion": mean(load("fusion_results")), "cuts": mean(load("cut_results")), "quantiles": recon,
+               "cold": {k: v for r in [mean(load("cold_start_results"))] for k, v in r.items()}, "chronos_cold": mean(load("foundation_cold")),
+               "training": mean(load("training_results")), "drift": load("drift_results"), "causal": load("causal_results"),
+               "chronos_gap": round(float(np.mean([r["Chronos-2"]["gap"] for r in load("foundation_accuracy")])), 4),
+               "season": load("seasonality_results"), "bench": {k: v for k, v in load("spark_bench").items() if k != "task_seconds"}}
     return {"last_week": str(units.index[-1].date()), "products": products, "categories": categories, "results": results}
 
 

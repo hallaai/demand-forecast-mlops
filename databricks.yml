@@ -4,10 +4,8 @@ bundle:
   name: demand_forecast
 
 variables:
-  horizon_weeks:
-    default: 4
-  drift_threshold:
-    default: 0.45
+  scenario_weeks:
+    default: 12
 
 targets:
   dev:
@@ -53,15 +51,15 @@ resources:
           depends_on: [{task_key: train}]
           notebook_task:
             notebook_path: ./databricks/notebooks/03_forecast_compare.py
-            base_parameters: {catalog: "${var.catalog}", horizon_weeks: "${var.horizon_weeks}"}
+            base_parameters: {catalog: "${var.catalog}"}
 
-        # Quantiles that add up (one Spark task per horizon, then one per category), then the
-        # purchasing scenarios (one per product). They branch off medallion: no champion model needed.
+        # Quantiles that add up (one Spark task per category), then the purchasing scenarios (one per product).
+        # They branch off medallion: each category trains its own model, so no champion is needed.
         - task_key: reconcile
           depends_on: [{task_key: medallion}]
           notebook_task:
             notebook_path: ./databricks/notebooks/04_reconcile.py
-            base_parameters: {catalog: "${var.catalog}", scenario_weeks: "12", method: "mint_shrink"}
+            base_parameters: {catalog: "${var.catalog}", scenario_weeks: "${var.scenario_weeks}", method: "mint_shrink"}
           max_retries: 1
 
         - task_key: scenarios
@@ -70,13 +68,19 @@ resources:
             notebook_path: ./databricks/notebooks/05_scenarios.py
             base_parameters: {catalog: "${var.catalog}"}
 
-        # Drift check: retrain now if last 4 weeks WAPE is above the threshold.
-        - task_key: drift_check
+        # Names the cause of an error change. A broken feed fails here: e-mail, and no retraining on bad data.
+        - task_key: monitor
           depends_on: [{task_key: forecast_and_compare}]
+          notebook_task:
+            notebook_path: ./databricks/notebooks/06_monitor.py
+            base_parameters: {catalog: "${var.catalog}"}
+
+        - task_key: drift_check
+          depends_on: [{task_key: monitor}]
           condition_task:
-            op: GREATER_THAN
-            left: "{{tasks.forecast_and_compare.values.wape_4w}}"
-            right: "${var.drift_threshold}"
+            op: EQUAL_TO
+            left: "{{tasks.monitor.values.retrain}}"
+            right: "true"
 
         - task_key: retrain_on_drift
           depends_on: [{task_key: drift_check, outcome: "true"}]

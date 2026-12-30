@@ -1,8 +1,11 @@
 """The distributed version: plain pandas functions, each run by Spark on one group at a time.
 
-    forecast    one task per horizon      a global product model, plus one small model per category
-    reconcile   one task per category     coherent demand paths and quantiles
+    branch      one task per category     train, forecast 1..H weeks ahead, reconcile, sample paths
     scenarios   one task per product      stop / slow / keep / more
+
+Why the cut is by category: products alone could run anywhere, but nothing would make them agree with the
+category forecast; the whole shop at once agrees, but is a single task. `pipeline.evaluate_cuts` compares
+the three: cutting by category cost no measurable accuracy.
 
 In a two-level hierarchy categories share no products, so each is reconciled on its own and no worker
 needs the whole matrix. With more levels, group by the coarsest level instead: one task then holds one
@@ -14,10 +17,10 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
+from pipeline.lifecycle import fill_base
 from pipeline.paths import forecast_horizon, sample_paths
 from pipeline.scenarios import SCENARIOS, order_up_to, simulate, verdict
 
-BASE_SCHEMA = "category string, series_id long, horizon int, origin int, forecast double, actual double, is_final boolean"
 PATH_SCHEMA = "category string, series_id long, horizon int, path int, units double"
 SCENARIO_SCHEMA = ("series_id long, scenario string, outcome string, p_run_out double, run_out_week double, "
                    "risk_week double, lost_share double, waste_share double, end_cover_weeks double, order_now_p90 double")
@@ -35,7 +38,7 @@ def forecast_task(pdf: pd.DataFrame, horizon_max: int) -> pd.DataFrame:
     dim = pdf[["series_id", "category"]].drop_duplicates().sort_values("series_id")
     cats = list(dict.fromkeys(dim["category"]))
     C = np.stack([(dim["category"] == c).to_numpy(dtype=float) for c in cats])
-    units = pdf.pivot(index="week", columns="series_id", values="units").to_numpy(dtype=float)
+    units = pdf.pivot(index="week", columns="series_id", values="units").fillna(0).to_numpy(dtype=float)
     Y = units @ np.vstack([C, np.eye(len(dim))]).T
     last = len(Y) - 1
     cut = last - horizon_max - CALIBRATION + 1
@@ -69,6 +72,13 @@ def reconcile_task(pdf: pd.DataFrame, method: str = "mint_shrink", n_paths: int 
                          "path": np.repeat(np.arange(n), H * m).astype("int32"), "units": paths.ravel()}).astype({"category": object})
 
 
+def branch_task(pdf: pd.DataFrame, horizon: int, method: str = "mint_shrink", n_paths: int = 1000) -> pd.DataFrame:
+    """One category, start to finish: train, forecast every horizon, reconcile. pdf: its gold rows."""
+    base = pd.concat([forecast_task(pdf.assign(horizon=h), horizon) for h in range(1, horizon + 1)])
+    units = pdf.pivot(index="week", columns="series_id", values="units").fillna(0)
+    return reconcile_task(fill_base(base, units), method, n_paths)        # new and ended products
+
+
 def scenario_task(pdf: pd.DataFrame) -> pd.DataFrame:
     """pdf: one product's paths joined to its inventory row (stock, usual, lead_time, shelf_life)."""
     demand = pdf.pivot(index="path", columns="horizon", values="units").to_numpy()
@@ -90,17 +100,10 @@ def ship_code() -> None:
     cloudpickle.register_pickle_by_value(pipeline)
 
 
-def run_forecast(gold, horizon: int):
-    """gold: Spark table of features with `category`. The table is sent to `horizon` tasks, once per horizon."""
-    from pyspark.sql import functions as F
-    h = gold.sparkSession.range(1, horizon + 1).select(F.col("id").cast("int").alias("horizon"))
-    return gold.crossJoin(F.broadcast(h)).groupBy("horizon").applyInPandas(
-        lambda pdf: forecast_task(pdf, horizon), schema=BASE_SCHEMA)
-
-
-def run_reconcile(base, method: str = "mint_shrink", n_paths: int = 1000):
-    return base.groupBy("category").applyInPandas(
-        lambda pdf: reconcile_task(pdf, method, n_paths), schema=PATH_SCHEMA)
+def run_branches(gold, horizon: int, method: str = "mint_shrink", n_paths: int = 1000):
+    """gold: Spark table of features with `category`. One shuffle, then every category is independent."""
+    return gold.groupBy("category").applyInPandas(
+        lambda pdf: branch_task(pdf, horizon, method, n_paths), schema=PATH_SCHEMA)
 
 
 def run_scenarios(paths, inventory):

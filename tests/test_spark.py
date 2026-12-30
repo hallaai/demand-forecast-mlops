@@ -15,14 +15,12 @@ def test_spark_gives_the_same_answer_as_local():
     sales = make_retail_sales()
     gold = m.gold(m.silver(m.bronze(sales))).merge(dim_series()[["series_id", "category"]], on="series_id")
     H = 2
-    local_base = pd.concat([t.forecast_task(gold.assign(horizon=h), H) for h in range(1, H + 1)])
-    local_paths = pd.concat([t.reconcile_task(g, n_paths=50) for _, g in local_base.groupby("category")])
+    local_paths = pd.concat([t.branch_task(g, H, n_paths=50) for _, g in gold.groupby("category")])
 
     spark = (SparkSession.builder.master("local[2]").config("spark.sql.shuffle.partitions", 4)
              .config("spark.ui.enabled", "false").getOrCreate())
     try:
-        base = t.run_forecast(spark.createDataFrame(gold), H)
-        paths = t.run_reconcile(base, n_paths=50).cache()
+        paths = t.run_branches(spark.createDataFrame(gold), H, n_paths=50).cache()
         got = paths.toPandas()
         scen = t.run_scenarios(paths, spark.createDataFrame(make_inventory(sales))).toPandas()
     finally:

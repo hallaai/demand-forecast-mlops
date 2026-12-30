@@ -3,145 +3,233 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Keep buying or stop?</title>
-<meta name="claude:search" content="Interactive retail stock simulator for food and clothes. Pick a product, choose to stop, slow, keep or increase purchases, and see whether the shelf runs out or overfills. Also explains forecast reconciliation with a live matrix, and quantile forecasts.">
-<meta name="description" content="Pick a product, choose how much to buy, and see whether the shelf empties or overfills. Demand forecasts that add up, with matrix reconciliation and quantiles.">
-<meta property="og:title" content="Keep buying or stop?"><meta property="og:description" content="A synthetic shop, 40 products, 12 weeks ahead: which purchasing decision empties the shelf, and which one overfills it?">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M16 2c5 0 6 6 8 11 5 10-1 17-8 17S3 23 8 13c2-5 3-11 8-11z' fill='%2320372a'/><path d='M16 5c3 0 4 5 6 10 4 8-1 12-6 12s-10-4-6-12c2-5 3-10 6-10z' fill='%23dfe99a'/><circle cx='16' cy='20' r='5' fill='%238a4b2a'/></svg>">
+<title>Forecasts that add up</title>
+<meta name="claude:search" content="Interactive explainer about demand forecasting on Spark and Databricks. Cut 40 products across workers, watch forecast reconciliation make them add up, compare LightGBM with Chronos, and see cold start, data leakage, drift, retraining and stock scenarios. Bold colour bands, avocado logo.">
+<meta name="description" content="Demand forecasting on Spark: split the work across machines and still get forecasts that add up. Reconciliation, foundation models, cold start, drift and MLOps, with measured results.">
+<meta property="og:title" content="Forecasts that add up"><meta property="og:description" content="Split a demand forecast across machines and still get numbers that add up. Try it on 40 products.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><defs><linearGradient id='g'><stop offset='0' stop-color='%237dbb3c'/><stop offset='.5' stop-color='%23dfe99a'/><stop offset='1' stop-color='%236b4a2a'/></linearGradient></defs><path d='M16 2c5 0 6 6 8 11 5 10-1 17-8 17S3 23 8 13c2-5 3-11 8-11z' fill='url(%23g)'/><circle cx='16' cy='20' r='5' fill='%237c4326'/></svg>">
 <style>
 @font-face{font-family:Gabarito;src:url(/*FONT*/) format("woff2");font-weight:400 900;font-display:swap}
-:root{color-scheme:light;--ground:#dfe99a;--field:#f4f8d6;--ink:#1c3226;--soft:#48604f;--pit:#8a4b2a;--red:#b3261e;--line:#1c322633;transition:none}
-:root[data-dep=Clothes]{--ground:#b8cdf3;--field:#e6eefc;--ink:#14234d;--soft:#43527c;--pit:#8a4b2a;--line:#14234d33}
-*{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--ground);color:var(--ink);font:17px/1.5 Gabarito,system-ui,sans-serif;overflow-x:clip;transition:background .3s}
-h1,h2,h3{line-height:1.05;margin:0;text-wrap:balance;font-weight:800;letter-spacing:-.015em}h1{font-size:clamp(36px,5.6vw,60px)}h2{font-size:clamp(28px,4vw,42px)}h3{font-size:20px;line-height:1.2}
-p{margin:0 0 14px;max-width:66ch}a{color:inherit;text-underline-offset:3px}
-.w{max-width:1180px;margin:auto;padding-inline:18px}
-section{padding-block:clamp(44px,6vw,84px)}
-button,select,.btn{font:600 16px/1.2 Gabarito,system-ui,sans-serif;color:inherit;min-height:46px}
-button{cursor:pointer}:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
-input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--ink)}
-svg text{font:500 14px Gabarito,sans-serif;fill:var(--ink)}
-.seg{display:flex;flex-wrap:wrap;gap:8px}.seg button{border:2px solid var(--ink);background:none;border-radius:8px;padding:8px 14px}.seg button[aria-pressed=true]{background:var(--ink);color:var(--field)}
-.note{font-size:15px;color:var(--soft)}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+:root{color-scheme:light;--skin:#1c3226;--flesh:#dfe99a;--milk:#f7f9e6;--pit:#7c4326;--leaf:#2f6b3c;--red:#b3261e;--sky:#b8cdf3;--navy:#14234d}
+*{box-sizing:border-box;min-width:0}html{scroll-behavior:smooth}
+body{margin:0;background:var(--skin);color:var(--skin);font:18px/1.5 Gabarito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.num{line-height:1.02;margin:0;text-wrap:balance;font-weight:800;letter-spacing:-.02em}h1{font-size:clamp(42px,7vw,84px)}h2{font-size:clamp(32px,4.8vw,58px)}h3{font-size:22px;line-height:1.2;letter-spacing:-.01em}.num{font-size:clamp(52px,7.5vw,96px);font-variant-numeric:tabular-nums}
+p{margin:0 0 14px;max-width:64ch}a{color:inherit;text-underline-offset:3px}ul{margin:0;padding-left:20px}li{margin-bottom:8px;max-width:64ch}
+code{font:500 .84em/1.5 ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere}pre{margin:14px 0 0;padding:16px;border-radius:8px;background:var(--skin);color:var(--milk);overflow-x:auto;font:500 13.5px/1.55 ui-monospace,Menlo,Consolas,monospace}
+.w{max-width:1200px;margin:auto;padding-inline:max(18px,3vw)}section{padding-block:clamp(56px,7.5vw,104px)}
+.dark{background:var(--skin);color:var(--milk)}.flesh{background:var(--flesh)}.milk{background:var(--milk)}.leaf{background:var(--leaf);color:#fff}.pit{background:var(--pit);color:#fff}
+button,select,.btn{font:600 16px/1.2 Gabarito,system-ui,sans-serif;color:inherit;min-height:46px}button{cursor:pointer}:focus-visible{outline:3px solid currentColor;outline-offset:3px}
+input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--skin)}.dark input,.pit input,.leaf input{accent-color:var(--flesh)}output{float:right;font-variant-numeric:tabular-nums}label{font-weight:600}
+.lead{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:18px 56px;align-items:end;margin-bottom:clamp(26px,3.6vw,46px)}.lead p{margin:0;font-size:20px;line-height:1.45}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px 56px;align-items:start}.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px 40px}
+.seg{display:flex;flex-wrap:wrap;gap:8px}.seg button{border:2px solid currentColor;background:none;border-radius:8px;padding:9px 15px}.seg button[aria-pressed=true]{background:var(--skin);color:var(--flesh);border-color:var(--skin)}.dark .seg button[aria-pressed=true],.leaf .seg button[aria-pressed=true],.pit .seg button[aria-pressed=true]{background:var(--flesh);color:var(--skin);border-color:var(--flesh)}
+.note{font-size:15.5px;opacity:.85}.src{font-size:15.5px;margin-top:14px}.punch{font-size:clamp(21px,2.4vw,28px);font-weight:700;line-height:1.25}
+.btn{display:inline-flex;align-items:center;padding:12px 20px;border-radius:8px;background:var(--flesh);color:var(--skin);text-decoration:none;margin:0 10px 10px 0}
+table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:10px 12px 10px 0;border-bottom:1px solid color-mix(in srgb,currentColor 25%,transparent);vertical-align:top}thead th{font-weight:600;font-size:15px;opacity:.85}td b{font-variant-numeric:tabular-nums}
+.hb{display:grid;gap:12px}.hb div{display:grid;gap:4px}.hb .t{display:flex;justify-content:space-between;gap:12px;font-weight:600}.hb i{display:block;height:20px;border-radius:0 4px 4px 0;background:currentColor;transition:width .35s}
+@media(max-width:820px){.lead,.two,.three{grid-template-columns:minmax(0,1fr)}.lead p{font-size:18px}}
+@media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid color-mix(in srgb,currentColor 25%,transparent)}.stack td{border:0;padding:2px 0}.stack td:first-child{font-weight:700}.stack td::before{content:attr(data-l);display:block;font-size:14px;opacity:.75}.stack td:first-child::before{content:none}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
 </style>
 </head>
 <body>
 <style>
-.top{display:flex;justify-content:space-between;align-items:center;min-height:60px;gap:12px}.top a{padding:10px 0}
-.head{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px 40px;align-items:end;margin:10px 0 22px}
-.head p{margin:12px 0 0;font-size:19px}
-.pick{display:grid;gap:10px}.pick select{border:2px solid var(--ink);border-radius:8px;background:var(--field);padding:8px 12px;width:100%}
-.four{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:12px}
-.four button{text-align:left;border:2px solid var(--ink);border-radius:8px;background:none;padding:12px 14px;display:grid;gap:4px;align-content:start}
-.four button[aria-pressed=true]{background:var(--ink);color:var(--field)}
-.four b{font-size:18px}.four span{font-weight:400;font-size:15px}.four .out{display:flex;gap:7px;align-items:center;font-weight:700;font-size:17px;margin-top:4px}.four svg{width:20px;height:20px;flex:none}
-.stage{background:var(--field);border-radius:8px;padding:18px}
-.say{display:grid;grid-template-columns:minmax(0,1.5fr) repeat(3,minmax(0,.6fr));gap:12px 26px;align-items:start;margin-bottom:8px}
-.say h2{font-size:clamp(24px,3vw,34px)}.say div b{display:block;font-size:28px;line-height:1.1;font-variant-numeric:tabular-nums}.say div{font-size:15px;color:var(--soft)}.say div b{color:var(--ink)}
-#chart{display:block;width:100%;height:360px;touch-action:pan-y}
-.keys{display:flex;flex-wrap:wrap;gap:4px 20px;font-size:15px;color:var(--soft);margin:6px 0 0}.keys i{display:inline-block;width:22px;height:12px;margin-right:7px;vertical-align:-1px}
-.dials{display:grid;grid-template-columns:1fr 1fr;gap:6px 32px;margin-top:12px}.dials label{font-weight:600}.dials output{float:right;font-variant-numeric:tabular-nums}
-@media(max-width:760px){.head{grid-template-columns:minmax(0,1fr)}.four{grid-template-columns:1fr 1fr}.say{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.say h2{grid-column:1/-1}.say div b{font-size:23px}.say div{font-size:14px}.dials{grid-template-columns:minmax(0,1fr)}.stage{padding:14px 12px}#chart{height:300px}}
+.top{display:flex;justify-content:space-between;align-items:center;min-height:68px;gap:14px}.top a{padding:10px 0}.brand{display:flex;gap:10px;align-items:center;font-weight:700}.brand svg{width:44px;height:52px;flex:none}
+.nav{display:flex;gap:4px 20px;overflow-x:auto;scrollbar-width:none;font-size:16px}.nav a{flex:none;padding:10px 0}
+.facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px 28px;margin:0 0 28px}.facts dt{font-size:clamp(40px,5vw,64px);font-weight:800;line-height:1;color:var(--flesh)}.facts dd{margin:4px 0 0;font-size:17px;line-height:1.3}
+.cat{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.cat div{color:var(--skin);border-radius:8px;padding:12px 14px 14px}.cat svg{display:block;width:100%;height:62px;margin:6px 0 8px}.cat span{display:block;font-size:14.5px;line-height:1.3}
+@media(max-width:820px){.facts,.cat{grid-template-columns:1fr 1fr}.cat{gap:8px}.cat div{padding:10px}.cat span{font-size:13px}}
+#cut button{flex:1 1 180px;text-align:left;padding:12px 16px;display:grid;gap:3px}#cut small{font-size:15px;font-weight:400}
+#stage{position:relative;margin-top:18px}.lane{position:absolute;top:0;border:2px solid #f7f9e640;border-radius:8px}.lane b{position:absolute;left:10px;top:7px;font-size:15px}.lane em{position:absolute;left:8px;right:8px;bottom:8px;font-style:normal;font-size:14px;line-height:1.25;opacity:0;transition:opacity .4s .7s}.done .lane em{opacity:1}
+.tile{position:absolute;border-radius:4px;color:var(--skin);font-size:13.5px;font-weight:600;line-height:1;display:flex;align-items:center;padding:0 7px;overflow:hidden;white-space:nowrap;transition:transform .75s cubic-bezier(.3,.9,.3,1),width .5s}
+.res{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 34px;align-items:center;margin-top:24px;min-height:118px}.res .num{color:var(--flesh)}.res p{margin:0}.res strong{display:block;font-size:clamp(21px,2.3vw,28px);line-height:1.2;margin-bottom:5px}
+@media(max-width:700px){.res{grid-template-columns:minmax(0,1fr)}.tile{font-size:11px;padding:0 4px;letter-spacing:-.02em}.lane b{font-size:13px;left:6px}.lane em{font-size:12px;left:5px;right:4px}#cut button{flex-basis:100%;min-height:0}}
 </style>
-<header class="w">
-  <div class="top"><b>Synthetic shop, 40 products</b><a href="https://github.com/hallaai/demand-forecast-mlops">Code on GitHub</a></div>
-  <div class="head">
-    <div><h1>Keep buying or stop?</h1><p>Pick a product and a purchasing decision. The same 200 possible futures of demand run through your shelf, 12 weeks ahead.</p></div>
-    <div class="pick"><div class="seg" id="dep" role="group" aria-label="Department"><button data-v="Food">Food</button><button data-v="Clothes">Clothes</button></div><select id="product" aria-label="Product"></select></div>
-  </div>
-</header>
+<header class="dark"><div class="w" style="padding-bottom:clamp(44px,6vw,80px)">
+  <div class="top"><span class="brand"><svg viewBox="0 0 44 52" aria-hidden="true"><defs><linearGradient id="av"><stop offset="0" stop-color="#8fd14a"/><stop offset=".32" stop-color="#c3df78"/><stop offset=".55" stop-color="#eef0a4"/><stop offset=".78" stop-color="#a88a4a"/><stop offset="1" stop-color="#4a3020"/></linearGradient><linearGradient id="as"><stop offset="0" stop-color="#4f9a2f"/><stop offset=".55" stop-color="#36532f"/><stop offset="1" stop-color="#120d0a"/></linearGradient></defs><path d="M22 1c8 0 10 9 13 17 8 17-1 32-13 32S1 35 9 18C12 10 14 1 22 1z" fill="url(#as)"/><path d="M22 5c6 0 7 8 10 15 6 14-1 26-10 26S6 34 12 20c3-7 4-15 10-15z" fill="url(#av)"/><path d="M33 31c2 3 1 7-1 9m-1-19c1 1 2 3 1 5" stroke="#2b1a10" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="22" cy="33" r="7.5" fill="#7c4326"/><circle cx="19.5" cy="30.5" r="2" fill="#b57a4e"/></svg>Demand forecasting on Spark</span><a href="https://github.com/hallaai/demand-forecast-mlops">Code</a></div>
+  <nav class="nav" aria-label="Sections"><a href="#cut-it">Split</a><a href="#spark">Spark</a><a href="#reconciliation">Reconciliation</a><a href="#foundation">Chronos</a><a href="#cold-start">Cold start</a><a href="#split">Leakage</a><a href="#mlops">MLOps</a><a href="#drift">Drift</a><a href="#proof">Tests</a><a href="#data">Data</a><a href="#example">Example</a><a href="#results">Results</a></nav>
+  <div class="lead" style="margin:clamp(10px,2vw,26px) 0 26px"><h1>Forecast every product, and make it add up</h1><p>A shop plans the next 12 weeks. Buyers need a number for each product, category managers for each category, and logistics for the total. All three must agree.</p></div>
+  <dl class="facts"><div><dt>40</dt><dd>products, from avocado to parka</dd></div><div><dt>8</dt><dd>categories, food and clothes</dd></div><div><dt>208</dt><dd>weeks of sales, 4 years</dd></div><div><dt>12</dt><dd>weeks ahead, every week anew</dd></div></dl>
+  <div class="cat" id="cat"></div>
+  <p class="note" style="margin:16px 0 0">Units sold per week, January 2023 to December 2026. The shop is synthetic: categories have seasons, shared ups and downs, and promotions.</p>
+</div></header>
 <main>
-<div class="w">
+<section class="dark" id="cut-it" style="padding-top:0"><div class="w">
+  <div class="lead"><h2>Where would you cut the data?</h2><p>Real shops have a hundred thousand products, too many for one machine. Try it with 40 and four workers. Split the work and see whether the numbers still agree.</p></div>
+  <div class="seg" id="cut" role="group" aria-label="How to split the work"></div>
+  <div id="stage" aria-hidden="true"></div>
+  <div class="res" aria-live="polite"><span class="num" id="cn"></span><p id="ct"></p></div>
+  <p class="note" id="cnote" style="margin:14px 0 0"></p>
+</div></section>
+
+
+<style>
+#path{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin-bottom:16px}#path button{border:2px solid var(--skin);background:none;border-radius:8px;padding:12px;text-align:left;display:grid;gap:8px;align-content:start}#path button[aria-pressed=true]{background:var(--skin);color:var(--flesh)}#path svg{width:100%;height:64px}
+#pd{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:18px 44px;align-items:start;background:var(--milk);border-radius:8px;padding:clamp(18px,2.6vw,32px);min-height:300px}#pd pre{margin:0}
+@media(max-width:900px){#path{grid-template-columns:repeat(3,minmax(0,1fr))}#path button{padding:9px;font-size:14.5px}#pd{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="flesh" id="spark"><div class="w">
+  <div class="lead"><h2>One category, one worker, from raw sales to a plan</h2><p>Spark moves the data once, so that everything about knitwear lands on one worker. From there no worker waits for another. Tap a step.</p></div>
+  <div id="path" role="group" aria-label="Steps"></div><div id="pd" aria-live="polite"></div>
+</div></section>
+
+<style>
+.mark{background:var(--flesh);color:var(--skin);padding:0 .18em;border-radius:6px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+#method{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}#method button{border-radius:8px;border:3px solid transparent;color:var(--skin);text-align:left;padding:11px 13px;display:grid;gap:3px}#method button[aria-pressed=true]{border-color:#fff;outline:2px solid var(--skin);outline-offset:-5px}#method small{font-size:15px;font-weight:500}
+.rows{display:grid;gap:12px;margin-top:18px}.row{display:grid;grid-template-columns:118px minmax(0,1fr) 104px;gap:10px;align-items:center}.row .n{text-align:right;font-variant-numeric:tabular-nums;font-size:16px}
+.bar{height:22px;position:relative}.bar i{position:absolute;left:0;top:0;height:100%;background:var(--flesh);border-radius:0 4px 4px 0;transition:width .35s}.bar u{position:absolute;top:-4px;height:30px;width:3px;background:#fff;box-shadow:0 0 0 1.5px var(--skin)}
+.mx{display:grid;gap:3px;margin-top:14px}.mx span{display:grid;place-items:center;min-height:42px;font-size:15px;font-variant-numeric:tabular-nums;border-radius:3px}.mx .l{justify-content:start;font-size:14px;line-height:1.1}.mx .c{font-size:13px;line-height:1.1;text-align:center;min-height:34px}
+dialog{border:0;border-radius:10px;max-width:520px;width:calc(100% - 32px);padding:26px;background:var(--milk);color:var(--skin)}dialog::backdrop{background:#1c3226cc}dialog h3{margin-bottom:12px}dialog button{border:2px solid var(--skin);background:none;border-radius:8px;padding:8px 18px}
+@media(max-width:820px){#method{grid-template-columns:1fr 1fr}.row{grid-template-columns:92px minmax(0,1fr) 92px}.mx .l{font-size:12px}.mx .c{font-size:11px;overflow-wrap:anywhere}.mx span{font-size:13px;min-height:38px}}
+</style>
+<section class="leaf" id="reconciliation"><div class="w">
+  <div class="lead"><h2><span class="mark">Reconciliation</span> makes the forecasts agree</h2><p>One model forecasts <b id="rc1"></b> as a whole, others forecast each product. All are reasonable, and they disagree. One matrix moves them until the products add up to the category.</p></div>
+  <div class="seg" id="rcat" role="group" aria-label="Category" style="margin-bottom:20px"></div>
+  <p class="note" style="margin-bottom:8px">Methods from the lowest product error to the highest. Greener is better.</p>
+  <div id="method" role="group" aria-label="Reconciliation method"></div>
+  <p id="mnote" style="margin:16px 0 6px"></p><button id="mhow" style="background:none;border:0;padding:0;text-decoration:underline;text-underline-offset:3px;margin-bottom:22px"></button>
+  <dialog id="dlg" aria-labelledby="dt"><h3 id="dt"></h3><div id="db"></div><form method="dialog"><button>Close</button></form></dialog>
+  <div class="two">
+    <div><h3 id="rtitle"></h3><div class="rows" id="rrows"></div><p class="punch" id="gap" style="margin:20px 0 6px"></p><p class="note">White mark: the forecast before. Bar: after reconciliation. Units, 4 weeks ahead.</p></div>
+    <div><h3>The matrix that does it</h3><p class="note" style="margin:6px 0 0">New forecasts = matrix × old forecasts. Read a row: how much of each old forecast goes into this new one.</p><div class="mx" id="mx"></div></div>
+  </div>
+  <div class="two" style="margin-top:44px"><div><h3>Can methods be mixed?</h3><p style="margin-top:8px" id="mix"></p></div><div><h3>More than two levels</h3><p style="margin-top:8px">Category and product are enough to show the idea. The same code takes any nesting, such as total, department, category and product, and the tests run it with four levels. Then one Spark task takes one whole top branch.</p></div></div>
+  <p class="src"><a href="https://github.com/hallaai/demand-forecast-mlops/blob/main/pipeline/reconcile.py">pipeline/reconcile.py</a></p>
+</div></section>
+
+<section class="pit" id="scale"><div class="w">
+  <div class="lead"><h2>On 320 products, Spark lost</h2><p id="slead"></p></div>
+  <div class="two">
+    <div><label for="np">Products <output id="npo"></output></label><input id="np" type="range" min="0" max="12" step="1" value="8"><label for="nc">Cores in the cluster <output id="nco"></output></label><input id="nc" type="range" min="0" max="8" step="1" value="6">
+      <div class="hb" id="sb" style="margin-top:18px;color:var(--flesh)"></div><p class="note" style="margin-top:16px">Estimated from task times measured on 2 cores: 2.5 seconds plus 0.09 per product, with 100 products in a category. Moving data between machines comes on top.</p></div>
+    <div><span class="num" id="mem" style="color:var(--flesh)"></span><p id="memt" style="margin-top:8px"></p>
+      <h3 style="margin-top:26px">What else Spark gives</h3><ul style="margin-top:10px"><li><b>A lost worker costs one category.</b> I made a task crash. Spark ran that one again, and the result was identical.</li><li><b>The same function everywhere.</b> A test compares Spark with plain Python, number by number.</li><li><b>One slow category holds up the job.</b> A group cannot be split between workers, so cut a very large category one level deeper.</li></ul></div>
+  </div>
+  <div style="margin-top:44px;display:grid;gap:8px"><h3>My first run hung for nine minutes</h3><p>LightGBM takes every core it sees, and so did each of its neighbours. With one thread per task, the same three notebooks finished in 33 seconds. <a href="https://github.com/hallaai/demand-forecast-mlops/blob/main/pipeline/spark_tasks.py">pipeline/spark_tasks.py</a></p></div>
+</div></section>
+
+<section class="flesh" id="foundation"><div class="w">
+  <div class="lead"><h2>A pretrained model beat mine on products</h2><p>Chronos has read a huge number of other time series and needs no training here. LightGBM learned only this shop. Lower error is better.</p></div>
+  <table class="stack"><thead><tr><th>Model, after reconciliation</th><th style="width:30%">Product error</th><th style="width:30%">Category error</th></tr></thead><tbody id="fm"></tbody></table>
+  <p class="punch" id="fmp" style="margin:26px 0"></p>
+  <div class="three">
+    <div><h3>What does it forecast?</h3><p style="margin-top:8px">Both levels: every product and every category, each from its own history. It does not know that they belong together, so its two levels were <span id="fgap"></span> apart on average. Reconciliation follows, unchanged.</p></div>
+    <div><h3>Where does it run?</h3><p style="margin-top:8px">The weights are downloaded once to a Unity Catalog volume. Each Python worker loads them once and takes any series, so no grouping is needed. Spark groups by category only for the reconciliation. I ran this on a local Spark.</p></div>
+    <div><h3>Do you need a cluster?</h3><p style="margin-top:8px">Not at this size. Chronos-Bolt made 359 forecasts a second on 2 cores: a million series would take about 46 minutes. But the matrix needs past errors from 40 earlier weeks, which makes it 32 hours. That is what the cluster, or a GPU, is for.</p></div>
+  </div>
+  <p class="src"><a href="https://github.com/hallaai/demand-forecast-mlops/blob/main/pipeline/foundation.py">pipeline/foundation.py</a>, <a href="https://github.com/hallaai/demand-forecast-mlops/blob/main/databricks/notebooks/04b_foundation.py">the Databricks notebook</a>, <a href="https://arxiv.org/abs/2510.15821">the Chronos-2 paper</a></p>
+</div></section>
+
+<style>@media(min-width:821px){.wide{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}}#cold{display:block;width:100%;height:340px;margin-top:14px}#cold text,#fan text{font:500 14px Gabarito,sans-serif;fill:var(--skin)}</style>
+<section class="milk" id="cold-start"><div class="w">
+  <div class="lead"><h2>With no sales yet, no model knows</h2><p>New products start without history, others stop selling. My weekly LightGBM needs last year's sales, so a new product had no forecast for a year. These can start earlier.</p></div>
+  <div class="two wide"><div><div class="seg" id="cm" role="group" aria-label="Metric"></div><svg id="cold" role="img" aria-label="Error by weeks of sales"></svg></div>
+  <div><p class="punch" id="cp"></p><p id="cmt"></p></div></div>
+  <div class="three" style="margin-top:34px">
+    <div><h3>How LightGBM learns to start cold</h3><p style="margin-top:8px">It predicts the product relative to its category, not in units. In training I hide most of the history of old products, so it practises on products that look new. Missing lags stay missing: LightGBM accepts that.</p></div>
+    <div><h3>What PyTorch adds</h3><p style="margin-top:8px">A small recurrent network reads the sales week by week, however few there are, and gives all quantiles at once. Libraries such as PyTorch Forecasting offer larger ones (TFT, DeepAR). None of them can guess the size of a product from nothing: use a buyer's plan or a similar product.</p></div>
+    <div><h3>Products that stop, and seasons</h3><p style="margin-top:8px">No sales for 8 weeks means ended, unless it was also quiet a year ago: then it is off season. Ended products get zero and stop pulling on the others. <span id="sea"></span></p></div>
+  </div>
+  <p class="src"><a href="https://github.com/hallaai/demand-forecast-mlops/blob/main/pipeline/cold_start.py">pipeline/cold_start.py</a>, <a href="https://github.com/hallaai/demand-forecast-mlops/blob/main/pipeline/lifecycle.py">pipeline/lifecycle.py</a></p>
+</div></section>
+
+<style>.tl{display:flex;gap:3px;margin:8px 0 4px}.tl span{background:var(--flesh);color:var(--skin);min-height:58px;padding:8px 10px;border-radius:4px;font-size:15px;line-height:1.2;font-weight:600;overflow:hidden}@media(max-width:700px){.tl{flex-direction:column}.tl span{flex:none!important;min-height:0}}</style>
+<section class="dark" id="split"><div class="w">
+  <div class="lead"><h2>The backtest promised <span id="l1"></span>. The future gave <span id="l2"></span></h2><p>I let one feature look four weeks past the forecast date and split the weeks at random. Both are easy mistakes, and the test cannot see them.</p></div>
+  <h3>The split I use instead, in weeks</h3>
+  <div class="tl" aria-label="Timeline of the split"><span style="flex:112">Train: 112 weeks, about 2 years</span><span style="flex:40;background:#f0b97a">Calibrate: 40 weeks of errors the model never saw</span><span style="flex:12;background:none;color:inherit;border:2px dashed #f7f9e680">12 weeks, results not in yet</span><span style="flex:44;background:#fff">Test: 33 start weeks, each 12 ahead</span></div>
+  <div class="three" style="margin-top:30px">
+    <div><h3>Is a validation set needed?</h3><p style="margin-top:8px">Yes, for anything you choose. Here the calibration weeks play that part: they set the quantiles and the matrix. I tuned no model settings. If you do, add another block before the test, and use the test once.</p></div>
+    <div><h3>How much history?</h3><div class="hb" id="hist" style="margin-top:12px;color:var(--flesh)"></div><p class="note" style="margin-top:10px">Product error by weeks trained on, plus one more year that the yearly lag needs.</p></div>
+    <div><h3>Rules against leakage</h3><ul style="margin-top:8px"><li>Split by time, never at random.</li><li>Leave a gap as long as the forecast.</li><li>Use only what was known that day, including late corrections.</li><li>Be suspicious when live results never reach the backtest.</li></ul></div>
+  </div>
+</div></section>
+
+<style>
+.g{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px 26px;margin-bottom:14px}@media(min-width:821px){.g3{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,3fr)}}.g div{border:2px solid var(--skin);border-radius:8px;padding:12px;position:relative;background:var(--milk)}.g b{display:block;line-height:1.2}.g span{font-size:15px;line-height:1.3;display:block;margin-top:4px}.g div:not(.e)::after{content:"";position:absolute;right:-19px;top:50%;width:10px;height:10px;border:solid var(--skin);border-width:3px 3px 0 0;transform:translateY(-50%) rotate(45deg)}.g .alt{background:var(--skin);color:var(--flesh)}
+@media(max-width:820px){.g{grid-template-columns:minmax(0,1fr);gap:24px}.g div:not(.e)::after{right:50%;top:auto;bottom:-18px;transform:translateX(50%) rotate(135deg)}}
+</style>
+<section class="flesh" id="mlops"><div class="w">
+  <div class="lead"><h2>Every Monday at six, the job checks itself</h2><p>A Lakeflow job runs the graph below. The new model must earn its place, and a broken feed stops everything before it can teach the model nonsense.</p></div>
+  <div class="g"><div><b>Ingest</b><span>New files to bronze, bad rows to quarantine</span></div><div><b>Medallion</b><span>Silver: latest version of each row. Gold: features</span></div><div><b>Train</b><span>Register a new version in MLflow, ask the gate</span></div><div><b>Forecast and compare</b><span>Load <code>@champion</code>, score last week</span></div><div class="e"><b>Monitor</b><span>Name the cause of a new error, retrain or raise an alert</span></div></div>
+  <div class="g g3"><div class="alt e"><b>In parallel, after medallion</b><span>The Spark part of this page</span></div><div class="alt"><b>Reconcile</b><span>One task per category</span></div><div class="alt e"><b>Scenarios</b><span>One task per product: stop, slow down, keep or buy more</span></div></div>
+  <div class="two" style="margin-top:34px"><div><h3>How often to retrain?</h3><p style="margin-top:8px" id="rt"></p><div class="hb" id="rb"></div><p class="note" style="margin-top:12px">Product error 4 weeks ahead over the 26 weeks after demand jumped in one category and fell in another.</p></div>
+  <div><h3>Champion, versions and alerts</h3><ul style="margin-top:10px"><li><b>Version:</b> every training run is an MLflow run and a new version in Unity Catalog.</li><li><b>Gate:</b> the candidate and the champion are compared on weeks neither has seen. More than 2% worse, and the champion stays.</li><li><b>Release and rollback:</b> move the <code>@champion</code> alias. No code changes.</li><li><b>Alerts:</b> a failed task sends an e-mail. Broken data fails on purpose.</li><li><b>Category models</b> are rebuilt in every run and not registered: thousands of registry entries would help nobody.</li></ul>
+<pre>- task_key: drift_check
+  depends_on: [{task_key: monitor}]
+  condition_task:
+    op: EQUAL_TO
+    left: "{{tasks.monitor.values.retrain}}"
+    right: "true"</pre><p class="src"><a href="https://github.com/hallaai/demand-forecast-mlops/blob/main/databricks.yml">databricks.yml</a>, <a href="https://github.com/hallaai/demand-forecast-mlops/blob/main/databricks/notebooks/02_train_register.py">the gate</a></p></div></div>
+</div></section>
+
+<section class="leaf" id="drift"><div class="w">
+  <div class="lead"><h2>The error went up. Did the products change, or the customers?</h2><p>Each cause needs another reaction, and the error alone looks the same. I broke the data in five known ways and asked the monitor what had happened.</p></div>
+  <table class="stack"><thead><tr><th>What I did</th><th>What gives it away</th><th>Reaction</th><th>Named correctly</th></tr></thead><tbody id="dr"></tbody></table>
+  <p style="margin-top:22px" id="drn"></p>
+  <p class="src"><a href="https://github.com/hallaai/demand-forecast-mlops/blob/main/pipeline/drift.py">pipeline/drift.py</a>. Databricks has its own tool for the input side, <a href="https://docs.databricks.com/aws/en/lakehouse-monitoring/">data profiling</a> (formerly Lakehouse Monitoring), which writes drift tables you can set alerts on.</p>
+</div></section>
+
+<section class="milk" id="proof"><div class="w">
+  <div class="lead"><h2>A better forecast is not yet a better shop</h2><p>To know whether the new plan earned anything, you need a shop that did not get it. When you have only one pilot store, build its twin from the others.</p></div>
+  <div class="two"><div><h3>One pilot store, a true effect of +10%</h3><div id="ca" style="margin-top:14px"></div><p class="note" style="margin-top:12px">Dot: average answer. Bar: 8 of 10 runs, out of 1,000 simulated chains of 21 stores. The pilot was a fast-growing store, as pilots often are.</p></div>
+  <div><table class="stack"><thead><tr><th>Method</th><th>Use it when</th></tr></thead><tbody>
+  <tr><td>A/B test</td><td data-l="Use it when">You can draw many stores at random. Draw stores, not products: products replace each other in the basket.</td></tr>
+  <tr><td>Synthetic control</td><td data-l="Use it when">One or a few stores or regions changed. A weighted mix of the others stands in for "without the change".</td></tr>
+  <tr><td>Uplift model</td><td data-l="Use it when">The question is who reacts, for example which products deserve a promotion. It needs a randomised test to learn from.</td></tr>
+  <tr><td>Shadow run</td><td data-l="Use it when">First of all. The new model forecasts next to the old one, and nobody acts on it.</td></tr></tbody></table></div></div>
+  <p class="src"><a href="https://github.com/hallaai/demand-forecast-mlops/blob/main/pipeline/evaluate_causal.py">pipeline/evaluate_causal.py</a></p>
+</div></section>
+
+<section class="pit" id="data"><div class="w">
+  <div class="lead"><h2>Late sales are kept, not dropped</h2><p>A correction that arrives a week later replaces the first number, and the old one stays in bronze. So any forecast can be traced to the data it saw.</p></div>
+  <div class="three">
+    <div><h3>How data arrives</h3><p style="margin-top:8px">In batches: one file a week, picked up by Auto Loader. The forecast is weekly, so streaming would add cost and no accuracy. The same pipeline can run continuously if stock has to follow within minutes.</p></div>
+    <div><h3>Where it lives</h3><p style="margin-top:8px">Delta tables (Parquet files with a transaction log) in your own cloud storage: S3, ADLS or Google Cloud Storage. Unity Catalog holds names, rights and lineage. Apache Iceberg on the same storage would also do.</p></div>
+    <div><h3>Duplicates and late rows</h3><p style="margin-top:8px">Bronze keeps everything with its load time. Silver keeps one row per product and week, the latest. Rejected rows go to a quarantine table with a reason.</p></div>
+    <div><h3>When a product changes category</h3><p style="margin-top:8px">Keep both versions with dates (SCD type 2). Forecasts use today's category for the whole history, or the category series would jump. Reports can still show the old one.</p></div>
+    <div><h3>Versions</h3><p style="margin-top:8px">Delta can read a table as it was at a past version, within its retention period. Log that version with the MLflow run and a training set can be rebuilt.</p></div>
+    <div><h3>Data Vault?</h3><p style="margin-top:8px">Not here. It earns its extra tables when many source systems describe the same product. With one sales feed, medallion is enough.</p></div>
+  </div>
+  <p class="src"><a href="https://github.com/hallaai/demand-forecast-mlops/blob/main/docs/data_architecture.md">Data architecture</a>, <a href="https://github.com/hallaai/demand-forecast-mlops/tree/main/docs/data_example">example rows from every layer</a></p>
+</div></section>
+
+<style>
+#example{--x:#1c3226;--xf:#f7f9e6;--line:#1c322633;background:var(--flesh);color:var(--x);transition:background .3s}#example[data-dep=Clothes]{--x:#14234d;--xf:#e6eefc;--line:#14234d33;background:var(--sky)}
+#example .seg button[aria-pressed=true]{background:var(--x);color:var(--xf);border-color:var(--x)}#example input{accent-color:var(--x)}#example svg text{font:500 14px Gabarito,sans-serif;fill:var(--x)}
+.pick{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}.pick select{border:2px solid var(--x);border-radius:8px;background:var(--xf);padding:8px 12px}
+.four{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:12px}.four button{text-align:left;border:2px solid var(--x);border-radius:8px;background:none;padding:12px 14px;display:grid;gap:4px;align-content:start}.four button[aria-pressed=true]{background:var(--x);color:var(--xf)}.four b{font-size:18px}.four span{font-weight:400;font-size:15px}.four .out{display:flex;gap:7px;align-items:center;font-weight:700;font-size:17px;margin-top:4px}.four svg{width:20px;height:20px;flex:none}
+.stage{background:var(--xf);border-radius:8px;padding:18px}.say{display:grid;grid-template-columns:minmax(0,1.4fr) repeat(3,minmax(0,.65fr));gap:12px 26px;align-items:start;margin-bottom:8px}.say h3{font-size:clamp(24px,3vw,32px)}.say div b{display:block;font-size:28px;line-height:1.1;font-variant-numeric:tabular-nums}.say div{font-size:15px;line-height:1.3}
+#chart{display:block;width:100%;height:340px;touch-action:pan-y}#fan{display:block;width:100%;height:280px}.keys{display:flex;flex-wrap:wrap;gap:4px 20px;font-size:15px;margin:6px 0 0}.keys i{display:inline-block;width:22px;height:12px;margin-right:7px;vertical-align:-1px}
+.dials{display:grid;grid-template-columns:1fr 1fr;gap:6px 32px;margin-top:12px}.big{display:grid;gap:14px;margin-top:14px}.big div{display:grid;gap:5px}.big .t{display:flex;justify-content:space-between;gap:12px;font-weight:600}.big .t b{font-size:22px}.big i{display:block;height:30px;background:var(--x);border-radius:0 4px 4px 0;transition:width .3s}.big .x{background:var(--pit)}
+@media(max-width:760px){.four{grid-template-columns:1fr 1fr}.say{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.say h3{grid-column:1/-1}.say div b{font-size:23px}.say div{font-size:14px}.dials{grid-template-columns:minmax(0,1fr)}.stage{padding:14px 12px}#chart{height:300px}}
+</style>
+<section id="example"><div class="w">
+  <div class="lead"><h2>One product: keep buying or stop?</h2><p>What the forecast is for. The same 200 possible futures of demand run through the shelf for 12 weeks, under four purchasing decisions.</p></div>
+  <div class="pick"><div class="seg" id="dep" role="group" aria-label="Department"><button data-v="Clothes">Clothes</button><button data-v="Food">Food</button></div><select id="product" aria-label="Product"></select></div>
+  <div class="stage" style="margin-bottom:12px"><h3 id="ft"></h3><svg id="fan" role="img" aria-label="Demand forecast with quantiles"></svg><div class="keys"><span><i style="background:var(--x);height:3px;vertical-align:4px"></i>sold until now, then the middle forecast (P50)</span><span><i style="background:color-mix(in srgb,var(--x) 22%,transparent)"></i>from P10 to P90: 8 of 10 futures</span></div></div>
   <div class="four" id="four" role="group" aria-label="Purchasing decision"></div>
   <div class="stage">
-    <div class="say" aria-live="polite"><h2 id="headline"></h2><div><b id="s1"></b>futures with an empty shelf</div><div><b id="s2"></b>demand lost</div><div><b id="s3"></b><span id="s3t"></span></div></div>
+    <div class="say" aria-live="polite"><h3 id="headline"></h3><div><b id="s1"></b>of futures run empty at least once in 12 weeks</div><div><b id="s2"></b>of demand lost over 12 weeks</div><div><b id="s3"></b><span id="s3t"></span></div></div>
     <svg id="chart" role="img" aria-label="Stock per week"></svg>
-    <div class="keys"><span><i style="background:var(--ink);height:3px;vertical-align:4px"></i>stock at the end of the week, middle future</span><span><i style="background:color-mix(in srgb,var(--ink) 22%,transparent)"></i>8 of 10 futures</span><span><i style="background:var(--red)"></i>demand nobody could serve, average</span><span id="kw"><i style="background:var(--pit)"></i>thrown away, average</span></div>
+    <div class="keys"><span><i style="background:var(--x);height:3px;vertical-align:4px"></i>stock at the end of the week, middle future</span><span><i style="background:color-mix(in srgb,var(--x) 22%,transparent)"></i>8 of 10 futures</span><span><i style="background:var(--red)"></i>lost sales, average</span><span id="kw"><i style="background:var(--pit)"></i>thrown away, average</span></div>
     <div class="dials"><div><label for="pace">Weekly purchase <output id="paceo"></output></label><input id="pace" type="range" min="0" max="200" step="5"></div><div><label for="stock">In stock today <output id="stocko"></output></label><input id="stock" type="range" min="0" step="1"></div></div>
     <p class="note" id="why" style="margin:6px 0 0"></p>
   </div>
-</div>
+  <div class="two" style="margin-top:40px"><div><h3>Safe orders for each product are too much for the category</h3><p style="margin-top:10px">Five products rarely all have their best month at once, so their high quantiles must not be added up. The pipeline adds up whole futures first and reads the quantile last. The shop total is made the same way.</p></div>
+  <div><label for="q">Cover this share of futures <output id="qo"></output></label><input id="q" type="range" min="50" max="95" step="5" value="90"><div class="big" id="big"></div><p class="punch" id="extra" style="margin:16px 0 6px"></p><p class="note" id="qn"></p></div></div>
+</div></section>
 
-<style>
-.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px 56px;align-items:start}
-.deep{background:var(--ink);color:var(--field)}.deep .note{color:inherit;opacity:.85}.deep .seg button{border-color:var(--field)}.deep .seg button[aria-pressed=true]{background:var(--ground);color:var(--ink);border-color:var(--ground)}.deep :focus-visible{outline-color:var(--ground)}
-.rows{display:grid;gap:12px;margin-top:20px}.row{display:grid;grid-template-columns:118px minmax(0,1fr) 104px;gap:10px;align-items:center}.row .n{text-align:right;font-variant-numeric:tabular-nums;font-size:16px}
-.bar{height:22px;position:relative}.bar i{position:absolute;left:0;top:0;height:100%;background:var(--ground);border-radius:0 4px 4px 0;transition:width .35s}.bar u{position:absolute;top:-4px;height:30px;width:3px;background:#fff;box-shadow:0 0 0 1.5px var(--ink)}
-.gap{font-size:clamp(20px,2.4vw,26px);font-weight:700;margin:20px 0 0;line-height:1.25}
-.mx{display:grid;gap:3px;margin-top:14px}.mx span{display:grid;place-items:center;min-height:42px;font-size:15px;font-variant-numeric:tabular-nums;border-radius:3px}.mx .l{justify-content:start;background:none!important;color:inherit;font-size:14px;line-height:1.1}.mx .c{background:none!important;color:inherit;font-size:13px;line-height:1.1;text-align:center;min-height:34px}
-@media(max-width:760px){.two{grid-template-columns:minmax(0,1fr)}.row{grid-template-columns:92px minmax(0,1fr) 92px}.mx .l{font-size:12px}.mx .c{font-size:11px;overflow-wrap:anywhere}.mx span{font-size:13px;min-height:38px}}
-</style>
-<div style="height:clamp(44px,6vw,84px)"></div>
-<section class="deep">
-<div class="w">
-  <div class="two" style="align-items:end"><h2>The buyer and the planner get two different numbers</h2><p style="margin:0">One model forecasts <b id="rc1"></b> as a whole, another forecasts each product. Both are reasonable, and they disagree. Reconciliation moves all of them until the products add up to the category.</p></div>
-  <div class="seg" id="method" role="group" aria-label="Reconciliation method" style="margin-top:26px"></div>
-  <p id="mnote" style="margin:14px 0 26px;min-height:3em"></p>
-  <div class="two">
-    <div><h3 id="rtitle"></h3><div class="rows" id="rrows"></div><p class="gap" id="gap"></p><p class="note">White mark: the original forecast. Bar: the forecast after reconciliation. Week 4 ahead, units.</p></div>
-    <div><h3>The matrix that does it</h3><p class="note" style="margin:6px 0 0">New forecasts = matrix × original forecasts. Read a row: how much of each original forecast goes into this new one.</p><div class="mx" id="mx"></div></div>
-  </div>
-</div>
-</section>
+<section class="milk" id="results"><div class="w">
+  <div class="lead"><h2>What I take from it</h2><p>Each line is an experiment in the repository, on 5 synthetic datasets unless it says otherwise. Your data can answer differently; the code is there to ask it.</p></div>
+  <table class="stack"><thead><tr><th style="width:27%">Question</th><th>Answer</th><th style="width:31%">Measured</th></tr></thead><tbody id="sum"></tbody></table>
+</div></section>
 
-<style>
-.big{display:grid;gap:16px;margin-top:22px}.big div{display:grid;gap:5px}.big .t{display:flex;justify-content:space-between;gap:12px;font-weight:600}.big .t b{font-size:24px;font-variant-numeric:tabular-nums}.big i{display:block;height:34px;background:var(--ink);border-radius:0 4px 4px 0;transition:width .3s}.big .x{background:var(--pit)}
-table{border-collapse:collapse;width:100%;margin-top:18px}th,td{text-align:left;padding:10px 12px 10px 0;border-bottom:1px solid var(--line);vertical-align:middle}td.v,th.v{width:34%}thead th{font-weight:600;color:var(--soft);font-size:15px}
-.cell{display:grid;grid-template-columns:52px minmax(0,1fr);gap:8px;align-items:center;font-variant-numeric:tabular-nums}.cell i{height:12px;background:var(--soft);border-radius:0 3px 3px 0}.best .cell i{background:var(--ink)}.best .cell{font-weight:800}
-@media(max-width:600px){.cell{grid-template-columns:1fr}.cell i{display:block}}
-</style>
-<section>
-<div class="w two">
-  <div><h2>Safe orders for each product are too much for the category</h2>
-  <p style="margin-top:16px">A quantile forecast answers "how much covers 9 futures out of 10?". Asked for each product and then added up, it overshoots, because five products rarely all have their best month at once.</p>
-  <p>So the page never adds quantiles. It reconciles whole futures, then reads the quantile at the level you ask about.</p></div>
-  <div><label for="q" style="font-weight:600">Cover this share of futures <output id="qo" style="float:right"></output></label><input id="q" type="range" min="50" max="95" step="5" value="90">
-  <div class="big" id="big"></div><p class="gap" id="extra"></p><p class="note" id="qn"></p></div>
-</div>
-</section>
-
-<section style="background:var(--field)">
-<div class="w">
-  <div class="two" style="align-items:end"><h2>Which method was most accurate</h2><p style="margin:0">Average error as a share of sales, 1 to 12 weeks ahead, over 33 start weeks on each of 5 synthetic datasets. Shorter is better.</p></div>
-  <table><thead><tr><th>Method</th><th class="v">Category error</th><th class="v">Product error</th></tr></thead><tbody id="res"></tbody></table>
-  <div class="two" style="margin-top:26px"><p id="r1"></p><p id="r2"></p></div>
-</div>
-</section>
-
-<style>
-.flow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:26px;margin:26px 0 22px}.flow svg{width:100%;height:96px;display:block;margin-bottom:12px}.flow p{margin:6px 0 0}
-.tree{display:grid;gap:8px;margin-top:18px}.tree div{display:flex;gap:4px;height:44px}.tree span{flex:1;background:var(--ink);color:var(--field);display:grid;place-items:center;font-size:15px;border-radius:3px;overflow:hidden}.tree .s span{background:var(--soft)}.tree .d span{background:none;border:2px solid var(--ink);color:var(--ink)}
-code{font-size:.92em}ul{padding-left:20px;margin:16px 0 0}li{margin-bottom:10px;max-width:66ch}
-@media(max-width:760px){.flow{grid-template-columns:minmax(0,1fr)}.tree span{font-size:12px}}
-footer .btn{display:inline-flex;align-items:center;padding:12px 20px;background:var(--ground);color:var(--ink);border-radius:8px;text-decoration:none;margin:0 10px 10px 0}
-</style>
-<section>
-<div class="w">
-  <div class="two" style="align-items:end"><h2>On Databricks each category is its own task</h2><p style="margin:0">Categories share no products, so no worker ever needs the whole matrix. Spark splits the work three times, and the results land in Unity Catalog tables.</p></div>
-  <div class="flow" id="flow"></div>
-  <p class="note">The three notebooks were run on a local Spark, and a test checks that Spark and plain Python give the same numbers. They have not been run in a Databricks workspace.</p>
-</div>
-</section>
-
-<section style="background:var(--field)">
-<div class="w two">
-  <div><h2>Two levels here, more if you have them</h2><p style="margin-top:16px">Category and product are enough to show the idea. The same code takes any nesting: list the columns from coarse to fine, and it builds the matrix. The tests run it with four levels.</p><p>With a deeper tree, one Spark task takes one whole top branch instead of one category.</p>
-  <p><code>summing_matrix(dim, ["total", "department", "category"])</code></p></div>
-  <div class="tree" aria-label="Example of a deeper hierarchy"><div><span>Shop</span></div><div><span>Food</span><span>Clothes</span></div><div class="s"><span>Fruit</span><span>Dairy</span><span>Tops</span><span>Knitwear</span></div><div class="d"><span>Lime</span><span>Kiwi</span><span>Feta</span><span>Butter</span><span>Polo</span><span>Shirt</span><span>Knit</span><span>Vest</span></div></div>
-</div>
-</section>
-
-<section class="deep"><footer class="w">
+<section class="dark"><footer class="w">
   <h2>What this cannot show</h2>
-  <ul><li>All sales, stock and purchase figures are synthetic. The page shows how the method behaves, not how well it would do in a real shop.</li>
-  <li>The data holds true demand. In real sales data an empty shelf looks like zero demand, and that has to be corrected before forecasting.</li>
-  <li>The usual purchase is simply the average of the last 13 weeks' sales. There is no order size, supplier delay beyond a fixed lead time, or price.</li>
-  <li>"Overstock" means more than 8 weeks of sales left, or more than 10% thrown away. "Runs out" means at least half of the futures hit an empty shelf. Change the limits and the verdicts change.</li>
-  <li>The page uses 200 futures to stay small, the pipeline uses 1,000, so borderline verdicts can differ.</li></ul>
-  <p style="margin:28px 0 0"><a class="btn" href="https://github.com/hallaai/demand-forecast-mlops">View the code</a><a class="btn" href="https://hallaai.github.io/hallaai/">More by the author</a></p>
-  <p class="note">Methods: Wickramasuriya, Athanasopoulos and Hyndman (2019) for minimum-trace reconciliation; Schäfer and Strimmer (2005) for the shrunk covariance; Hyndman and Athanasopoulos, Forecasting: Principles and Practice, chapter 11.</p>
+  <ul style="margin:18px 0 26px"><li>The shop is synthetic. Its products keep steady shares of their category, which flatters top-down.</li><li>The data holds true demand. In real sales an empty shelf looks like zero demand, and that must be corrected first.</li><li>Speed was measured on a local Spark with 2 cores. Everything beyond that is an estimate.</li><li>The 90% quantile covered <span id="cov"></span> of product weeks, so the ranges are slightly too narrow.</li></ul>
+  <p><a class="btn" href="https://github.com/hallaai/demand-forecast-mlops">View the code</a><a class="btn" href="https://hallaai.github.io/hallaai/">More by Sergei Aleshkin</a></p>
+  <p class="note">Methods: Wickramasuriya, Athanasopoulos and Hyndman (2019) for minimum-trace reconciliation; Schäfer and Strimmer (2005) for the shrunk covariance; Ansari et al. (2025) for Chronos-2; Abadie, Diamond and Hainmueller (2010) for synthetic control.</p>
 </footer></section>
 </main>
 <script>
@@ -150,11 +238,183 @@ footer .btn{display:inline-flex;align-items:center;padding:12px 20px;background:
 <script>
 {
 const D = /*DATA*/;
-const $ = (id) => document.getElementById(id), H = 12;
+const $ = (id) => document.getElementById(id), H = 12, R = D.results;
 const fmt = (x) => Math.round(x).toLocaleString("en-US"), pct = (x, d = 0) => (100 * x).toFixed(d) + "%";
 const byId = Object.fromEntries(D.products.map((p) => [p.id, p]));
+const TINT = ["#dfe99a", "#fff3c9", "#f0b97a", "#e9936a", "#b8cdf3", "#eab2cd", "#8fb0e8", "#8ed0bd"];
+const GH = "https://github.com/hallaai/demand-forecast-mlops/blob/main/";
+const press = (box, key, v) => document.querySelectorAll(`#${box} button`).forEach((b) => b.setAttribute("aria-pressed", b.dataset[key] === String(v)));
+
+$("cat").innerHTML = D.categories.map((c, i) => { const h = c.history, m = Math.max(...h) * 1.05, p = h.map((v, k) => `${((k / (h.length - 1)) * 200).toFixed(1)},${(60 - (v / m) * 58).toFixed(1)}`).join(" ");
+  return `<div style="background:${TINT[i]}"><b>${c.name}</b><svg viewBox="0 0 200 62" preserveAspectRatio="none" aria-hidden="true"><polygon points="0,60 ${p} 200,60" fill="#1c3226" fill-opacity=".16"/><polyline points="${p}" fill="none" stroke="#1c3226" stroke-width="1.6" vector-effect="non-scaling-stroke"/></svg><span>${c.ids.map((k) => byId[k].name).join(", ")}</span></div>`; }).join("");
+
+/* ---- hero: tiles fly to the workers ---- */
+const CUTS = {
+  product: ["By product", "40 tasks", R.cuts.product.category, "Fast, but nobody forecasts the category.", "Each worker gets a random mix. A product never meets the rest of its category, so totals are plain sums and share all their errors."],
+  category: ["By category", "8 tasks", R.cuts.category.category, "The numbers agree, and four workers share the job.", "All five products of a category land on one worker, together with the forecast for the category. That is all reconciliation needs."],
+  whole: ["No cut", "1 task", R.cuts.whole.category, "No more accurate, and three workers sit idle.", "One matrix for the whole shop. It fits here, but it grows with the square of the number of products."] };
+let cut = "category";
+$("cut").innerHTML = Object.entries(CUTS).map(([k, c]) => `<button data-c="${k}">${c[0]}<small>${c[1]}</small></button>`).join("");
+$("stage").innerHTML = [1, 2, 3, 4].map((i) => `<div class="lane"><b>Worker ${i}</b><em></em></div>`).join("") + D.products.map((p) => `<div class="tile" style="background:${TINT[D.categories.findIndex((c) => c.name === p.category)]}">${p.name}</div>`).join("");
+function layout() {
+  const st = $("stage"), W = st.clientWidth, g = W < 700 ? 5 : 14, lw = (W - 3 * g) / 4, th = W < 700 ? 21 : 25, top = 32, rows = 10, foot = W < 700 ? 74 : 56, hgt = top + rows * (th + 3) + 8 + foot;
+  st.style.height = hgt + "px";
+  const lanes = st.querySelectorAll(".lane"), tiles = st.querySelectorAll(".tile"), used = [0, 0, 0, 0];
+  const says = { product: Array(4).fill("10 products, no category"), category: [0, 1, 2, 3].map((i) => `${D.categories[i].name} and ${D.categories[i + 4].name.toLowerCase()}: both add up`), whole: ["All 40 in one matrix", "Idle", "Idle", "Idle"] }[cut];
+  lanes.forEach((l, i) => { l.style.cssText = `left:${i * (lw + g)}px;width:${lw}px;height:${hgt}px`; l.querySelector("em").textContent = says[i]; });
+  tiles.forEach((t, i) => {
+    const c = Math.floor(i / 5), w = cut === "product" ? (i * 7 + 3) % 4 : cut === "category" ? c % 4 : 0, n = used[w]++;
+    const step = cut === "whole" ? (rows * (th + 3)) / 40 : th + 3, gap = cut === "category" && n >= 5 ? 4 : 0;
+    t.style.width = lw - 12 + "px"; t.style.height = th + "px"; t.style.zIndex = n; t.style.transitionDelay = (n * 18) + "ms";
+    t.style.transform = `translate(${w * (lw + g) + 6}px,${top + n * step + gap}px)`;
+  });
+  st.classList.remove("done"); requestAnimationFrame(() => requestAnimationFrame(() => st.classList.add("done")));
+}
+function drawCut() {
+  press("cut", "c", cut); const c = CUTS[cut];
+  $("cn").textContent = pct(c[2], 1); $("ct").innerHTML = `<strong>${c[3]}</strong>${c[4]}`;
+  $("cnote").textContent = `The number is the average category error, 1 to 12 weeks ahead, on 5 synthetic datasets. Product error: ${pct(R.cuts.product.product, 1)} by product, ${pct(R.cuts.category.product, 1)} by category, ${pct(R.cuts.whole.product, 1)} with no cut. The lanes are a drawing.`;
+  layout();
+}
+$("cut").onclick = (e) => { const b = e.target.closest("button"); if (b) { cut = b.dataset.c; drawCut(); } };
+
+/* ---- path of one category ---- */
+const knit = D.categories.find((c) => c.name === "Knitwear"), kn = knit.ids.map((i) => byId[i].name);
+const box = (x, y, w, h, f, t) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="2" fill="${f}"/>${t ? `<text x="${x + w / 2}" y="${y + h / 2 + 4}" text-anchor="middle" font-size="11" fill="#1c3226">${t}</text>` : ""}`;
+const P5 = "#eab2cd", PATH = [
+  ["Gold table", `${[0, 1, 2, 3].map((r) => [0, 1, 2, 3, 4].map((c) => box(8 + c * 18, 4 + r * 15, 16, 13, TINT[(r * 3 + c * 5) % 8])).join("")).join("")}`,
+   "All products, all weeks, mixed", "One Delta table with a row per product and week: units, promotions, lags, rolling averages. Its rows lie scattered over many files, and any worker can read any of them.", `gold = spark.table("prod.demand.gold_features") \\
+            .join(dim_series, "series_id")`, "databricks/notebooks/01_medallion.py"],
+  ["Shuffle", `${[0, 1, 2].map((r) => box(6, 6 + r * 19, 22, 14, TINT[r + 3]) + `<path d="M32 ${13 + r * 19}L64 ${13 + ((r + 1) % 3) * 19}" stroke="currentColor" stroke-width="1.5"/>` + box(68, 6 + r * 19, 28, 14, TINT[(r + 2) % 3 + 3])).join("")}`,
+   "Knitwear meets on one worker", "groupBy sends every row of a category to the same worker. This is the only time data crosses the network before the results. All of it must fit into that worker's memory.", `gold.groupBy("category") \\
+    .applyInPandas(branch_task, schema=PATH_SCHEMA)`, "pipeline/spark_tasks.py"],
+  ["Forecast", `${[0, 1, 2, 3, 4].map((i) => box(6, 3 + i * 12, 44, 10, P5)).join("")}${box(58, 3, 38, 58, "#dfe99a", "all")}`,
+   "Five product forecasts and one for all knitwear", `On that worker, one LightGBM forecasts ${kn.slice(0, 4).join(", ").toLowerCase()} and ${kn[4].toLowerCase()}, 1 to 12 weeks ahead. A small second model forecasts knitwear as a whole. The two do not know about each other.`, `for h in range(1, horizon + 1):
+    base.append(forecast_task(pdf, h))  # 5 + 1 series`, "pipeline/paths.py"],
+  ["Reconcile", `${[0, 1, 2, 3, 4, 5].map((r) => [0, 1, 2, 3, 4, 5].map((c) => box(20 + c * 11, 1 + r * 10.4, 10, 9.4, r === c ? "#dfe99a" : r === 0 || c === 0 ? "#a9bf6a" : "#6f8f63")).join("")).join("")}`,
+   "One small matrix, on the same worker", "Past errors decide how far to trust each forecast. That gives a 6 × 6 matrix, and multiplying by it makes the five products add up to knitwear. Nothing leaves the worker for this.", `P = projection(S, "mint_shrink", past_errors)
+paths = (forecasts + sampled_errors) @ P.T`, "pipeline/reconcile.py"],
+  ["Shop total", `${[0, 1, 2, 3].map((i) => `<path d="M8 ${58 - i * 14}C30 ${40 - i * 9} 40 ${66 - i * 15} 60 ${44 - i * 8}" fill="none" stroke="${TINT[i + 3]}" stroke-width="4"/>`).join("")}${box(70, 6, 26, 52, "#dfe99a", "sum")}`,
+   "Future 17 plus future 17", "Total demand is summed after reconciliation, from the eight categories. Each category returns 1,000 possible futures, and number 17 uses the same past week's surprises everywhere. So Spark first adds number 17 across categories, and only then reads the quantiles.", `(paths.where("series_id = -1")          # categories
+  .groupBy("horizon", "path").sum("units")
+  .groupBy("horizon").agg(p10, p50, p90))`, "databricks/notebooks/04_reconcile.py"],
+  ["Scenarios", `${[14, 26, 40, 54].map((h, i) => box(10 + i * 22, 60 - h, 17, h, i > 1 ? "#e9936a" : "#b8cdf3")).join("")}`,
+   "Back to single products", "A second split, now by product: 40 independent tasks. Each one runs its 1,000 futures against the stock and answers whether the shelf runs empty or overflows.", `paths.join(inventory, "series_id") \\
+     .groupBy("series_id").applyInPandas(scenario_task, ...)`, "pipeline/scenarios.py"]];
+let step = 1;
+$("path").innerHTML = PATH.map((s, i) => `<button data-i="${i}"><svg viewBox="0 0 104 64" aria-hidden="true">${s[1]}</svg>${s[0]}</button>`).join("");
+const drawPath = () => { press("path", "i", step); const s = PATH[step]; $("pd").innerHTML = `<div><h3>${s[2]}</h3><p style="margin-top:10px">${s[3]}</p><p class="src" style="margin:0"><a href="${GH + s[5]}">${s[5]}</a></p></div><pre>${s[4].replace(/\\\\/g, "\\").replace(/</g, "&lt;")}</pre>`; };
+$("path").onclick = (e) => { const b = e.target.closest("button"); if (b) { step = +b.dataset.i; drawPath(); } };
+
+/* ---- reconciliation ---- */
+const F = R.fusion.LightGBM, M = {
+  none: ["None", "Every forecast stays as its own model made it. The numbers do not add up.", "The starting point. Fine for one team looking at one level. As soon as a buyer and a planner compare notes, they find two answers."],
+  bottom_up: ["Bottom-up", "Trust the products and add them up.", "The category forecast is thrown away. Simple, and right when products are easy to forecast. Small errors in the same direction add up to a large one."],
+  top_down: ["Top-down", "Trust the category and split it by last year's shares.", "The product forecasts are thrown away. Strong when products keep steady shares of the category, as in this synthetic shop. Weak when products launch, end or replace each other."],
+  ols: ["OLS", "Trust every forecast equally.", "Ordinary least squares: the smallest total change that makes everything add up. Needs no past errors. It treats one unit of error on a whole category like one unit on a single product."],
+  wls_struct: ["WLS by size", "Expect a sum of five to be noisier than one.", "Weighted least squares. The error variance of a category is assumed to grow with the number of its products. Needs no past errors, so it is a good start with little history."],
+  wls_var: ["WLS by error", "Those with larger past errors move more.", "Weighted least squares with measured error variances. Forecasts that were often wrong move most. Ignores that errors can happen together."],
+  mint_shrink: ["MinT", "Also counts which errors happen together.", "Minimum trace: the weights that make the expected error smallest, using the full covariance of past errors. With little data that covariance is unstable, so it is shrunk towards the simple version. The default in this pipeline."],
+  "mint + top_down": ["MinT + top-down", "The average of two finished answers.", "If two sets of forecasts each add up, their average adds up too. So methods can simply be averaged, here half and half, with nothing to tune."] };
+const order = Object.keys(M).sort((a, b) => F[a].product - F[b].product || (a === "none") - (b === "none"));
+let method = "none", rcat = "Knitwear";
+const lo = F[order[0]].product, hi = Math.max(...order.map((k) => F[k].product));
+$("method").innerHTML = order.map((k) => `<button data-m="${k}" style="background:color-mix(in oklab,#c9ea6b ${Math.round(100 * (hi - F[k].product) / (hi - lo))}%,#f3d9c4)">${M[k][0]}<small>${pct(F[k].product, 1)} error</small></button>`).join("");
+$("rcat").innerHTML = D.categories.map((c) => `<button data-k="${c.name}">${c.name}</button>`).join("");
+function drawRec() {
+  press("method", "m", method); press("rcat", "k", rcat);
+  const c = D.categories.find((k) => k.name === rcat), n = c.base.length, I = c.base.map((_, i) => c.base.map((_, j) => +(i === j)));
+  const P = method === "none" ? I : method === "mint + top_down" ? c.P.mint_shrink.map((r, i) => r.map((v, j) => (v + c.P.top_down[i][j]) / 2)) : c.P[method];
+  let y = P.map((r) => r.reduce((s, a, j) => s + a * c.base[j], 0));
+  if (method !== "none") { y = y.map((v) => Math.max(0, v)); y[0] = y.slice(1).reduce((a, b) => a + b, 0); }
+  const names = [c.name, ...c.ids.map((i) => byId[i].name)], sum = y.slice(1).reduce((a, b) => a + b, 0), max = Math.max(...c.base, ...y, sum);
+  $("rc1").textContent = c.name.toLowerCase(); $("rtitle").textContent = `${c.name}, 4 weeks ahead`;
+  $("mnote").innerHTML = `<b>${M[method][0]}.</b> ${M[method][1]} Category error ${pct(F[method].category, 1)}, product error ${pct(F[method].product, 1)}.`; $("mhow").textContent = `How ${M[method][0]} works`;
+  const row = (nm, v, b) => `<div class="row"><span>${nm}</span><span class="bar"><i style="width:${(100 * v) / max}%"></i>${b == null ? "" : `<u style="left:calc(${(100 * b) / max}% - 1px)"></u>`}</span><span class="n">${b == null || method === "none" ? fmt(v) : `${fmt(b)} to ${fmt(v)}`}</span></div>`;
+  $("rrows").innerHTML = row(c.name, y[0], c.base[0]) + row("Sum of products", sum, null) + `<div style="border-top:1px solid;opacity:.4"></div>` + names.slice(1).map((nm, i) => row(nm, y[i + 1], c.base[i + 1])).join("");
+  const gap = y[0] - sum;
+  $("gap").textContent = Math.abs(gap) < 0.5 ? "The products add up to the category." : `The products are ${fmt(Math.abs(gap))} units ${gap > 0 ? "below" : "above"} the category.`;
+  $("mx").style.gridTemplateColumns = `minmax(64px,1.5fr) repeat(${n},minmax(0,1fr))`;
+  $("mx").innerHTML = `<span class="c"></span>${names.map((s) => `<span class="c">${s.split(" ").pop()}</span>`).join("")}` + P.map((r, i) => `<span class="l">${names[i]}</span>` + r.map((a, j) => { const k = Math.min(1, Math.abs(a)), t = Math.abs(a) < 0.005 ? "0" : a.toFixed(2).replace("-", "−"); return `<span title="${names[j]} into ${names[i]}" style="background:color-mix(in srgb,${a >= 0 ? "#dfe99a" : "#f0a58f"} ${Math.round(6 + 94 * k)}%,#1c3226);color:${k > 0.42 ? "#1c3226" : "#fff"}">${t}</span>`; }).join("")).join("");
+}
+$("method").onclick = (e) => { const b = e.target.closest("button"); if (b) { method = b.dataset.m; drawRec(); } };
+$("rcat").onclick = (e) => { const k = e.target.dataset.k; if (k) { rcat = k; drawRec(); } };
+$("mhow").onclick = () => { $("dt").textContent = M[method][0]; $("db").innerHTML = `<p>${M[method][2]}</p><p><b>Here:</b> product error ${pct(F[method].product, 1)}, category error ${pct(F[method].category, 1)}.</p>`; $("dlg").showModal(); };
+$("dlg").onclick = (e) => { if (e.target === $("dlg")) $("dlg").close(); };
+const X = R.fusion["LightGBM + Chronos-2"];
+{ const f = F["mint + top_down"], x = X["mint + top_down"], t = F.top_down, m = F.mint_shrink;
+  $("mix").textContent = `Yes. The average of MinT and top-down cut the product error of MinT from ${pct(m.product, 1)} to ${pct(f.product, 1)}. It did not beat top-down alone (${pct(t.product, 1)}). Mixing the models too, LightGBM with Chronos-2, gave ${pct(x.product, 1)} for products and ${pct(x.category, 1)} for categories, the best pair here. A mixture is mostly insurance: you need not know in advance which method will win.`;
+  const l = R.fusion.LightGBM.mint_shrink, c = R.fusion["Chronos-2"].mint_shrink, z = X.mint_shrink;
+  $("fmp").textContent = `On products Chronos-2 made ${pct(1 - c.product / l.product)} less error than LightGBM. On categories they are level. Averaging the two did not improve on Chronos-2 for products (${pct(z.product, 1)}).`;
+  const T0 = R.training, sum = [
+    ["Can the work be split without losing accuracy?", "Yes, by category. One worker holds a whole category, so reconciliation needs no other worker.", `Category error ${pct(R.cuts.category.category, 1)} split, ${pct(R.cuts.whole.category, 1)} in one piece`],
+    ["Which reconciliation?", "Not bottom-up. MinT is the safe default, and averaging it with top-down helped.", `Product error: bottom-up ${pct(F.bottom_up.product, 1)}, MinT ${pct(m.product, 1)}, mixed ${pct(f.product, 1)}`],
+    ["LightGBM or a pretrained model?", "Try the pretrained one first: no training, and better on products. LightGBM remains cheap to run and easy to explain.", `Product error: LightGBM ${pct(l.product, 1)}, Chronos-2 ${pct(c.product, 1)}`],
+    ["New products?", "Four weeks of sales are enough for a useful forecast. Before that, ask the buyer.", `Error ${pct(R.cold.PyTorch[0].wape)} with no sales, ${pct(R.cold.PyTorch[4].wape)} after 4 weeks`],
+    ["How often to retrain?", "Every quarter, and when behaviour changes. Weekly retraining bought almost nothing.", `After a jump in demand: ${pct(T0.shock.never.after, 1)} never, ${pct(T0.shock["13 weeks"].after, 1)} quarterly, ${pct(T0.shock["1 week"].after, 1)} weekly`],
+    ["When is Spark worth it?", "When products run into the tens of thousands or models need many past forecasts. Below that, use one machine.", `320 products: ${fmt(R.bench.one_task_one_total)} s in one task, ${fmt(R.bench.spark_2)} s as 64 Spark tasks on 2 cores`]];
+  $("sum").innerHTML = sum.map(([a, b, c]) => `<tr><td><b>${a}</b></td><td data-l="Answer">${b}</td><td data-l="Measured">${c}</td></tr>`).join(""); }
+
+/* ---- scale ---- */
+const B = R.bench, NP = [100, 320, 1000, 3000, 10000, 20000, 50000, 80000, 1e5, 2e5, 5e5, 1e6, 2e6], NC = [2, 4, 8, 16, 32, 64, 128, 256, 512];
+$("slead").textContent = `64 small categories took ${fmt(B.spark_1)} seconds on one core and ${fmt(B.spark_2)} on two: a clean speed-up. One task with all products needed ${fmt(B.one_task_one_total)}. Spark pays off when the data, or the night, stops fitting one machine.`;
+const dur = (s) => s < 90 ? `${fmt(s)} s` : s < 5400 ? `${fmt(s / 60)} min` : s < 172800 ? `${(s / 3600).toFixed(1)} hours` : `${fmt(s / 86400)} days`;
+const drawScale = () => {
+  const n = NP[+$("np").value], c = NC[+$("nc").value], tasks = Math.ceil(n / 100), t = 2.5 + 0.0943 * Math.min(100, n), a = Math.ceil(tasks / c) * t, b = 2.5 + 0.0943 * n, m = Math.max(a, b), gb = (n * n * 8) / 1e9;
+  $("npo").textContent = fmt(n); $("nco").textContent = c;
+  $("sb").innerHTML = [[`Cut by category: ${fmt(tasks)} task${tasks > 1 ? "s" : ""}`, a], ["No cut: one task, one core", b]].map(([l, v]) => `<div><span class="t"><span>${l}</span><b>${dur(v)}</b></span><i style="width:${Math.max(0.6, (100 * v) / m)}%"></i></div>`).join("");
+  $("mem").textContent = gb < 1 ? `${fmt(gb * 1000)} MB` : gb < 1000 ? `${fmt(gb)} GB` : `${(gb / 1000).toFixed(1)} TB`;
+  $("memt").textContent = `of memory for the matrix alone if ${fmt(n)} products are reconciled at once. Cut by category, each worker holds ${fmt((101 * 101 * 8) / 1000)} KB.`;
+};
+$("np").oninput = $("nc").oninput = drawScale;
+
+/* ---- foundation ---- */
+{ const L = [["LightGBM", "trained here, one per category"], ["Chronos-Bolt", "pretrained, small"], ["Chronos-2", "pretrained, 120M parameters"], ["LightGBM + Chronos-2", "average of both, then reconciled"]], G = (n) => R.fusion[n].mint_shrink, mx = Math.max(...L.map(([n]) => G(n).product));
+  const cell = (v, best, l) => `<td data-l="${l}"><b style="font-weight:${best ? 800 : 500}">${pct(v, 1)}</b><i style="display:block;height:12px;margin-top:5px;border-radius:0 3px 3px 0;background:var(${best ? "--skin" : "--leaf"});opacity:${best ? 1 : 0.55};width:${(100 * v) / mx}%"></i></td>`;
+  const bp = Math.min(...L.map(([n]) => G(n).product)), bc = Math.min(...L.map(([n]) => G(n).category));
+  $("fm").innerHTML = L.map(([n, d]) => `<tr><td>${n}<br><span style="font-weight:400;font-size:15px">${d}</span></td>${cell(G(n).product, G(n).product === bp, "Product error")}${cell(G(n).category, G(n).category === bc, "Category error")}</tr>`).join("");
+  $("fgap").textContent = pct(R.chronos_gap); }
+
+/* ---- cold start ---- */
+const AGES = [0, 1, 2, 4, 8, 13, 26, 52], C = R.cold, LN = [["LightGBM", C.LightGBM, "#2f6b3c", ""], ["PyTorch", C.PyTorch, "#c2410c", ""], ["Chronos-2", R.chronos_cold["Chronos-2"], "#3b5bbd", "7 5"], ["Average of its own last 4 weeks", C["own average"], "#7a7a6a", "2 5"]];
+const CM = { wape: ["Error (WAPE)", "All misses added up, divided by all sales. Easy to explain, and large products count more."], bias: ["Bias", "Does it lean to one side? Below zero means too little is forecast. A median forecast runs low for new products, because a few of them sell very well."], in_range: ["Range (P10 to P90)", "How often sales fell between P10 and P90. It should be 80%. Both are below, so the ranges are too narrow."] };
+let cm = "wape";
+$("cm").innerHTML = Object.entries(CM).map(([k, v]) => `<button data-k="${k}">${v[0]}</button>`).join("");
+function drawCold() {
+  press("cm", "k", cm);
+  const svg = $("cold"), W = svg.clientWidth || 700, Hh = 340, L = 48, Rr = W < 560 ? 12 : 128, T = 14, Bt = 44, use = LN.filter(([, d]) => d[4] && d[4][cm] != null && (cm !== "in_range" || !d[4] || d !== C["own average"]));
+  const all = use.flatMap(([, d]) => AGES.filter((a) => d[a]).map((a) => d[a][cm])), a0 = cm === "bias" ? Math.min(...all, 0) - 0.03 : 0, a1 = cm === "bias" ? 0.08 : cm === "in_range" ? 1 : Math.max(...all) * 1.05;
+  const x = (i) => L + 14 + (i / 7) * (W - L - Rr - 28), y = (v) => T + ((a1 - v) / (a1 - a0)) * (Hh - T - Bt);
+  let g = ""; const st = cm === "bias" ? 0.1 : 0.2;
+  for (let v = Math.ceil(a0 / st) * st; v <= a1 + 1e-9; v += st) g += `<line x1="${L}" x2="${W - Rr}" y1="${y(v)}" y2="${y(v)}" stroke="#1c322633"/><text x="${L - 7}" y="${y(v) + 5}" text-anchor="end">${pct(v)}</text>`;
+  if (cm === "in_range") g += `<text x="${W - Rr}" y="${y(0.8) - 7}" text-anchor="end" style="font-weight:700">target 80%</text>`;
+  AGES.forEach((a, i) => { g += `<text x="${x(i)}" y="${Hh - 24}" text-anchor="middle">${a}</text>`; }); g += `<text x="${(L + W - Rr) / 2}" y="${Hh - 5}" text-anchor="middle">weeks of sales so far</text>`;
+  const ends = [];
+  for (const [n, d, c, dash] of use) { const p = AGES.map((a, i) => d[a] && [x(i), y(d[a][cm]), a, d[a][cm]]).filter(Boolean);
+    g += `<polyline points="${p.map((q) => q[0] + "," + q[1]).join(" ")}" fill="none" stroke="${c}" stroke-width="3" stroke-dasharray="${dash}"/>` + p.map((q) => `<circle cx="${q[0]}" cy="${q[1]}" r="4.5" fill="${c}" stroke="#f7f9e6" stroke-width="1.5"><title>${n}, ${q[2]} weeks: ${pct(q[3], 1)}</title></circle>`).join(""); }
+  svg.setAttribute("viewBox", `0 0 ${W} ${Hh}`); svg.innerHTML = g;
+  $("cmt").innerHTML = `${CM[cm][1]}<br><br>${use.map(([n, d, c]) => `<span style="display:inline-block;margin:0 14px 4px 0"><i style="display:inline-block;width:14px;height:14px;border-radius:50%;background:${c};margin-right:6px;vertical-align:-1px"></i>${n}</span>`).join("")}`;
+}
+$("cm").onclick = (e) => { const k = e.target.dataset.k; if (k) { cm = k; drawCold(); } };
+$("cp").textContent = `With no sales the error is about ${pct(C.PyTorch[0].wape)}. After four weeks it is ${pct(C.PyTorch[4].wape)}, and a plain average of its own sales does as well.`;
+$("sea").textContent = `Without the yearly features, the error for outerwear rose from ${pct(R.season["all / outerwear"])} to ${pct(R.season["no yearly / outerwear"])}.`;
+
+/* ---- split, retraining, drift, causal ---- */
+const T = R.training, hb = (rows, max, d = 1) => rows.map(([l, v]) => `<div><span class="t"><span>${l}</span><b>${pct(v, d)}</b></span><i style="width:${(100 * v) / max}%"></i></div>`).join("");
+$("l1").textContent = pct(T.leaky_promise); $("l2").textContent = pct(T.leaky_live);
+$("hist").innerHTML = hb([13, 26, 52, 78, 96].map((n) => [`${n} weeks`, T.history[n]]), 0.34);
+$("rb").innerHTML = hb([["Never", T.shock.never.after], ["Every 13 weeks, from scratch", T.shock["13 weeks"].after], ["Every week, from scratch", T.shock["1 week"].after], ["Every week, fine-tuned", T.shock["fine-tune"].after]], 0.34);
+$("rt").textContent = `Less often than I thought. The model reads last week's sales as input, so it follows a change without retraining. Full retraining every quarter was as good as every week. Fine-tuning, a few extra trees on the last 13 weeks, was worst. So: full retraining on a schedule, plus one when the monitor asks. In a calm year all but fine-tuning (${pct(T.calm["fine-tune"].all, 1)}) stayed between ${pct(T.calm["1 week"].all, 1)} and ${pct(T.calm.never.all, 1)}.`;
+const DR = [["data broke", "A quarter of the rows arrive as zeros", "Rows missing or a wave of zeros", "Stop, fix the feed, do not retrain"], ["leakage", "The backtest saw the future", "Never as good live as in the backtest, from week one", "Fix the features"], ["products changed", "A fifth of the products replaced", "Many units come from unknown products", "Cold-start model, then retrain"], ["inputs changed", "Far more promotions, which work as before", "Inputs look different, the error does not", "Watch"], ["behaviour changed", "Customers buy 35% less of the same products", "Same inputs, and all errors on one side", "Retrain now"], ["healthy", "Nothing", "Nothing stands out", "None"]];
+$("dr").innerHTML = DR.map(([k, a, b, c]) => `<tr><td>${a}</td><td data-l="What gives it away">${b}</td><td data-l="Reaction">${c}</td><td data-l="Named correctly"><b>${R.drift.said[k][k] || 0} of ${R.drift.datasets}</b></td></tr>`).join("");
+{ const h = R.drift.said.healthy, bad = R.drift.datasets - (h.healthy || 0); $("drn").textContent = `Input drift (measured with PSI, on demand level, momentum and promotions) raised ${bad} false alarms in ${R.drift.datasets} healthy datasets: seasons shift inputs too. That is why it only means "watch" and never retrains by itself. Leakage is the hardest to see from outside.`; }
+{ const k = Object.entries(R.causal), a = -0.06, b = 0.22, x = (v) => (100 * (v - a)) / (b - a);
+  $("ca").innerHTML = k.map(([n, v]) => `<div style="margin-bottom:18px"><div style="display:flex;justify-content:space-between;font-weight:600"><span>${n[0].toUpperCase() + n.slice(1)}</span><b>+${pct(v.mean, 1)}</b></div><div style="position:relative;height:26px;margin-top:4px;background:#1c322614;border-radius:4px"><span style="position:absolute;left:${x(v.low)}%;width:${x(v.high) - x(v.low)}%;top:9px;height:8px;border-radius:4px;background:var(--leaf)"></span><span style="position:absolute;left:calc(${x(v.mean)}% - 8px);top:5px;width:16px;height:16px;border-radius:50%;background:var(--skin)"></span><span style="position:absolute;left:${x(0.1)}%;top:-3px;bottom:-3px;width:3px;background:var(--red)" title="True effect"></span></div></div>`).join("") + `<p class="note" style="margin:0">Red line: the true +10%.</p>`; }
+$("cov").textContent = pct(R.quantiles.coverage["0.9"].product);
+
+/* ---- example product ---- */
 const SC = [["Stop", 0], ["Slow down", 0.5], ["Keep buying", 1], ["Buy more", 1.5]];
-const state = { p: D.products.find((p) => p.name === "Avocado"), pace: 1, stock: 0, method: "none", q: 0.9 };
+const state = { p: D.products.find((p) => p.name === "Wool jumper"), pace: 1, stock: 0, q: 0.9 };
 const LOOK = { "runs out": "Runs out", overstock: "Overstock", balanced: "Balanced" };
 const ICON = {
   "runs out": '<rect x="2" y="15" width="16" height="3"/><path d="M3 4v10M17 4v10" stroke="currentColor" stroke-width="1.5" stroke-dasharray="2 2"/>',
@@ -166,13 +426,13 @@ const inWeek = (v) => v.outcome === "runs out" ? `by week ${v.run_out_week}` : v
 
 function setProduct(p) {
   state.p = p; state.pace = 1; state.stock = p.stock;
-  document.documentElement.dataset.dep = p.department;
+  $("example").dataset.dep = p.department;
   document.querySelectorAll("#dep button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.v === p.department));
   const cats = D.categories.filter((c) => c.department === p.department);
   $("product").innerHTML = cats.map((c) => `<optgroup label="${c.name}">${c.ids.map((i) => `<option value="${i}">${byId[i].name}</option>`).join("")}</optgroup>`).join("");
   $("product").value = p.id;
   $("stock").max = Math.max(10, Math.round(p.usual * (p.department === "Food" ? 6 : 16)));
-  drawShelf(); drawRec(); drawQ();
+  drawShelf(); drawFan(); drawQ();
 }
 function drawShelf() {
   const p = state.p, { s, v } = run(state.pace);
@@ -184,7 +444,7 @@ function drawShelf() {
     : v.outcome === "overstock" ? (v.waste_share > WASTE_SHARE ? `${p.name}: ${pct(v.waste_share)} ends up in the bin` : `${p.name}: ${Math.round(v.end_cover_weeks)} weeks of sales still in stock at the end`)
     : `${p.name}: enough stock, not too much`;
   $("s1").textContent = pct(v.p_run_out); $("s2").textContent = pct(v.lost_share);
-  $("s3").textContent = p.life == null ? v.end_cover_weeks.toFixed(1) : fmt(v.waste_units); $("s3t").textContent = p.life == null ? "weeks of sales left at the end" : "units thrown away";
+  $("s3").textContent = p.life == null ? v.end_cover_weeks.toFixed(1) : fmt(v.waste_units); $("s3t").textContent = p.life == null ? "weeks of sales still in stock after week 12" : "units thrown away in 12 weeks";
   $("kw").hidden = p.life == null;
   const past = p.history.reduce((a, b) => a + b, 0) / p.history.length, next = p.paths.flat().reduce((a, b) => a + b, 0) / p.paths.length / H, ch = next / past - 1;
   $("why").textContent = `Usual purchase: ${fmt(p.usual)} a week, what sold on average over the last 13 weeks. The forecast for the next 12 is ${fmt(next)} a week${Math.abs(ch) < 0.03 ? ", about the same" : `, ${pct(Math.abs(ch))} ${ch > 0 ? "more" : "less"}`}. ${p.lead === 1 ? "The order for week 1 is" : `Orders for weeks 1 to ${p.lead} are`} already placed.${p.life == null ? "" : ` Sells for ${p.life} more week${p.life > 1 ? "s" : ""} after the week it arrives.`}`;
@@ -202,14 +462,14 @@ function drawChart(s, v) {
   let g = "";
   for (let u = -Math.floor(low / step) * step; u <= top; u += step) g += `<line x1="${L}" x2="${W - R}" y1="${y(u)}" y2="${y(u)}" stroke="var(--line)" stroke-width="${u === 0 ? 0 : 1}"/><text x="${L - 8}" y="${y(u) + 5}" text-anchor="end">${fmt(Math.abs(u))}</text>`;
   const pts = (a) => a.map((u, i) => `${x(i)},${y(u)}`);
-  g += `<polygon points="${[...pts(hi), ...pts(lo).reverse()].join(" ")}" fill="var(--ink)" fill-opacity=".2"/>`;
-  if (showLimit) g += `<line x1="${L}" x2="${W - R}" y1="${y(limit)}" y2="${y(limit)}" stroke="var(--ink)" stroke-dasharray="6 5"/><text x="${W - R}" y="${y(limit) - 6}" text-anchor="end">8 weeks of sales: more is overstock</text>`;
+  g += `<polygon points="${[...pts(hi), ...pts(lo).reverse()].join(" ")}" fill="var(--x)" fill-opacity=".2"/>`;
+  if (showLimit) g += `<line x1="${L}" x2="${W - R}" y1="${y(limit)}" y2="${y(limit)}" stroke="var(--x)" stroke-dasharray="6 5"/><text x="${W - R}" y="${y(limit) - 6}" text-anchor="end">8 weeks of sales: more is overstock</text>`;
   for (let t = 0; t < H; t++) { const a = y(0) + 1, h1 = y(0) - y(lost[t]), h2 = y(0) - y(bin[t]);
     if (h1 > 0.5) g += `<rect x="${x(t + 1) - bw}" y="${a}" width="${bw}" height="${h1}" fill="var(--red)"/>`;
     if (h2 > 0.5) g += `<rect x="${x(t + 1) - bw}" y="${a + h1 + (h1 > 0.5 ? 2 : 0)}" width="${bw}" height="${h2}" fill="var(--pit)"/>`; }
-  g += `<line x1="${L}" x2="${W - R}" y1="${y(0)}" y2="${y(0)}" stroke="var(--ink)" stroke-width="2"/><polyline points="${pts(mid).join(" ")}" fill="none" stroke="var(--ink)" stroke-width="3" stroke-linejoin="round"/><circle cx="${x(0)}" cy="${y(state.stock)}" r="5" fill="var(--ink)"/>`;
+  g += `<line x1="${L}" x2="${W - R}" y1="${y(0)}" y2="${y(0)}" stroke="var(--x)" stroke-width="2"/><polyline points="${pts(mid).join(" ")}" fill="none" stroke="var(--x)" stroke-width="3" stroke-linejoin="round"/><circle cx="${x(0)}" cy="${y(state.stock)}" r="5" fill="var(--x)"/>`;
   for (let i = 0; i <= H; i += W < 560 ? 4 : 1) g += `<text x="${x(i)}" y="${Hh - 6}" text-anchor="${i === 0 ? "start" : i === H ? "end" : "middle"}">${i === 0 ? "today" : W < 560 || i === H ? "week " + i : i}</text>`;
-  g += `<g id="tip" visibility="hidden"><line id="tl" y1="${T}" y2="${Hh - B}" stroke="var(--ink)"/><rect id="tb" width="178" height="${p.life == null ? 66 : 84}" rx="5" fill="var(--ink)"/><text id="tt" style="fill:var(--field)"></text></g>`;
+  g += `<g id="tip" visibility="hidden"><line id="tl" y1="${T}" y2="${Hh - B}" stroke="var(--x)"/><rect id="tb" width="178" height="${p.life == null ? 66 : 84}" rx="5" fill="var(--x)"/><text id="tt" style="fill:var(--xf)"></text></g>`;
   svg.setAttribute("viewBox", `0 0 ${W} ${Hh}`); svg.innerHTML = g;
   svg.onpointermove = (e) => { const i = Math.max(1, Math.min(H, Math.round(((e.clientX - svg.getBoundingClientRect().left - L) / (W - L - R)) * H))), bx = Math.min(Math.max(x(i) + 10, L), W - 182 - (x(i) > W / 2 ? W - x(i) + 8 : 0));
     $("tl").setAttribute("x1", x(i)); $("tl").setAttribute("x2", x(i)); $("tb").setAttribute("x", bx); $("tb").setAttribute("y", T);
@@ -217,29 +477,18 @@ function drawChart(s, v) {
     $("tt").innerHTML = lines.map((l, j) => `<tspan x="${bx + 10}" y="${T + 19 + j * 18}">${l}</tspan>`).join(""); $("tip").setAttribute("visibility", "visible"); };
   svg.onpointerleave = () => $("tip").setAttribute("visibility", "hidden");
 }
-const M = { none: ["None", "Every forecast stays as its own model made it. The numbers do not add up."],
-  bottom_up: ["Bottom-up", "Trust the products and add them up. What the category model knew is thrown away."],
-  top_down: ["Top-down", "Trust the category and split it by last year's shares. What the product models knew is thrown away."],
-  ols: ["OLS", "Use every forecast, all trusted equally: the smallest total change that makes them add up."],
-  wls_struct: ["WLS, by size", "Use every forecast, and expect a sum of five products to be five times as noisy (in variance) as one."],
-  wls_var: ["WLS, by error", "Use every forecast. Those with larger past errors move more."],
-  mint_shrink: ["MinT", "Use every forecast. Also counts which errors tend to happen together, with a covariance matrix shrunk to stay stable."] };
-function drawRec() {
-  const c = D.categories.find((k) => k.name === state.p.category), n = c.base.length, id = (i, j) => +(i === j);
-  const P = state.method === "none" ? c.base.map((_, i) => c.base.map((_, j) => id(i, j))) : c.P[state.method];
-  let y = P.map((r) => r.reduce((s, a, j) => s + a * c.base[j], 0));
-  if (state.method !== "none") { y = y.map((v) => Math.max(0, v)); y[0] = y.slice(1).reduce((a, b) => a + b, 0); }
-  const names = [c.name, ...c.ids.map((i) => byId[i].name)], sum = y.slice(1).reduce((a, b) => a + b, 0), max = Math.max(...c.base, ...y, sum);
-  $("rc1").textContent = c.name.toLowerCase(); $("rtitle").textContent = `${c.name}, forecast for week 4`;
-  $("method").innerHTML = Object.entries(M).map(([k, [t]]) => `<button data-m="${k}" aria-pressed="${k === state.method}">${t}</button>`).join("");
-  $("mnote").textContent = M[state.method][1];
-  const row = (nm, v, b) => `<div class="row"><span>${nm}</span><span class="bar"><i style="width:${(100 * v) / max}%"></i>${b == null ? "" : `<u style="left:calc(${(100 * b) / max}% - 1px)"></u>`}</span><span class="n">${b == null || state.method === "none" ? fmt(v) : `${fmt(b)} to ${fmt(v)}`}</span></div>`;
-  $("rrows").innerHTML = row(c.name, y[0], c.base[0]) + row("Sum of products", sum, null) + `<div style="border-top:1px solid;opacity:.4"></div>` + names.slice(1).map((nm, i) => row(nm, y[i + 1], c.base[i + 1])).join("");
-  const gap = y[0] - sum;
-  $("gap").textContent = Math.abs(gap) < 0.5 ? "The products add up to the category." : `${fmt(Math.abs(gap))} units ${gap > 0 ? "missing from" : "too many in"} the product forecasts.`;
-  $("mx").style.gridTemplateColumns = `minmax(64px,1.5fr) repeat(${n},minmax(0,1fr))`;
-  const short = (s) => s.split(" ").pop();
-  $("mx").innerHTML = `<span class="c"></span>${names.map((s) => `<span class="c">${short(s)}</span>`).join("")}` + P.map((r, i) => `<span class="l">${names[i]}</span>` + r.map((a, j) => { const k = Math.min(1, Math.abs(a)), t = Math.abs(a) < 0.005 ? "0" : a.toFixed(2).replace("-", "−"); return `<span title="${names[j]} into ${names[i]}" style="background:color-mix(in srgb,${a >= 0 ? "var(--ground)" : "#f0a58f"} ${Math.round(8 + 92 * k)}%,var(--ink));color:${k > 0.42 ? "var(--ink)" : "var(--field)"}">${t}</span>`; }).join("")).join("");
+
+function drawFan() {
+  const svg = $("fan"), W = svg.clientWidth || 900, Hh = 280, L = 46, Rr = 34, T0 = 16, Bt = 28, p = state.p, n = p.history.length;
+  const qs = (q) => Array.from({ length: H }, (_, t) => quantile(p.paths.map((r) => r[t]), q)), a = qs(0.1), m = qs(0.5), b = qs(0.9), top = Math.max(...p.history, ...b) * 1.08;
+  const x = (i) => L + (i / (n - 1 + H)) * (W - L - Rr), y = (v) => T0 + (1 - v / top) * (Hh - T0 - Bt), last = [n - 1, p.history[n - 1]];
+  const st = [1, 2, 5, 10, 20, 50, 100, 200].find((k) => top / k <= 5) || 500; let g = "";
+  for (let v = 0; v <= top; v += st) g += `<line x1="${L}" x2="${W - Rr}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L - 8}" y="${y(v) + 5}" text-anchor="end">${fmt(v)}</text>`;
+  const pt = (arr) => [last, ...arr.map((v, i) => [n + i, v])].map(([i, v]) => `${x(i)},${y(v)}`);
+  g += `<polygon points="${[...pt(b), ...pt(a).reverse()].join(" ")}" fill="var(--x)" fill-opacity=".2"/><polyline points="${p.history.map((v, i) => `${x(i)},${y(v)}`).join(" ")}" fill="none" stroke="var(--x)" stroke-width="3"/><polyline points="${pt(m).join(" ")}" fill="none" stroke="var(--x)" stroke-width="3" stroke-dasharray="7 5"/><line x1="${x(n - 1)}" x2="${x(n - 1)}" y1="${T0}" y2="${Hh - Bt}" stroke="var(--x)" stroke-dasharray="2 4"/>`;
+  g += [["P90", b], ["P50", m], ["P10", a]].map(([l, v]) => `<text x="${W - Rr + 5}" y="${y(v[H - 1]) + 5}">${l}</text>`).join("") + `<text x="${L}" y="${Hh - 6}">13 weeks ago</text><text x="${x(n - 1)}" y="${Hh - 6}" text-anchor="middle">today</text><text x="${W - Rr}" y="${Hh - 6}" text-anchor="end">week 12</text>`;
+  svg.setAttribute("viewBox", `0 0 ${W} ${Hh}`); svg.innerHTML = g;
+  $("ft").textContent = `${p.name}: between ${fmt(a[3])} and ${fmt(b[3])} units in week 4, most likely ${fmt(m[3])}`;
 }
 function drawQ() {
   const c = D.categories.find((k) => k.name === state.p.category), q = state.q, tot = (p) => p.paths.map((r) => r[0] + r[1] + r[2] + r[3]);
@@ -250,22 +499,16 @@ function drawQ() {
   $("extra").textContent = Math.abs(a - b) < 0.5 ? "No difference here." : a > b ? `${fmt(a - b)} units you did not need, ${pct(a / b - 1)} more.` : `${fmt(b - a)} units short.`;
   $("qn").textContent = `Demand of ${c.name.toLowerCase()} over the next 4 weeks. The added-up order would cover ${pct(covered)} of futures, not ${pct(q)}. Products still need their own buffer if each must stay on the shelf.`;
 }
-{ const w = D.results.wape, mx = Math.max(...Object.values(w).map((r) => r.product)), order = ["none", "bottom_up", "top_down", "ols", "wls_struct", "wls_var", "mint_shrink"];
-  const cell = (v) => `<div class="cell"><span>${pct(v, 1)}</span><i style="width:${(100 * v) / mx}%"></i></div>`;
-  $("res").innerHTML = order.map((k) => `<tr class="${k === "top_down" || k === "mint_shrink" ? "best" : ""}"><td>${k === "none" ? "None (does not add up)" : M[k][0]}</td><td>${cell(w[k].category)}</td><td>${cell(w[k].product)}</td></tr>`).join("");
-  $("r1").textContent = `Top-down has the lowest product error here, ${pct(w.top_down.product, 1)} against ${pct(w.mint_shrink.product, 1)} for MinT. That flatters it: in this synthetic shop, products keep steady shares of their category and none are launched or dropped. MinT does not depend on that, so the pipeline uses it. Bottom-up was worst on both levels in all 5 datasets.`;
-  const c = D.results.coverage; $("r2").textContent = `The 90% quantile covered ${pct(c["0.9"].category, 1)} of category weeks and ${pct(c["0.9"].product, 1)} of product weeks, so the ranges are slightly too narrow. The 10% quantile was right, at ${pct(c["0.1"].category, 1)} and ${pct(c["0.1"].product, 1)}.`; }
-{ const box = (n, per) => { const w = 300 / per, h = 90 / Math.ceil(n / per); let s = ""; for (let i = 0; i < n; i++) s += `<rect x="${(i % per) * w + 1.5}" y="${Math.floor(i / per) * h + 1.5}" width="${w - 3}" height="${h - 3}" fill="var(--ink)"/>`; return `<svg viewBox="0 0 300 90" preserveAspectRatio="none" aria-hidden="true">${s}</svg>`; };
-  $("flow").innerHTML = [[12, 6, "Forecast: 12 tasks", "One per week ahead. A LightGBM across all products, and a small model per category."], [8, 4, "Reconcile: 8 tasks", "One per category. 1,000 futures that add up, then P10, P50 and P90 at both levels."], [40, 10, "Scenarios: 40 tasks", "One per product. Stop, slow down, keep or buy more, on the same futures."]].map(([n, per, t, d]) => `<div>${box(n, per)}<h3>${t}</h3><p>${d}</p></div>`).join(""); }
+
 $("dep").onclick = (e) => { const v = e.target.dataset.v; if (v && v !== state.p.department) setProduct(D.products.find((p) => p.name === (v === "Food" ? "Avocado" : "Wool jumper"))); };
 $("product").onchange = (e) => setProduct(byId[e.target.value]);
 $("four").onclick = (e) => { const b = e.target.closest("button"); if (b) { state.pace = +b.dataset.k; drawShelf(); document.querySelector(`#four [data-k="${state.pace}"]`).focus({ preventScroll: true }); } };
 $("pace").oninput = (e) => { state.pace = e.target.value / 100; drawShelf(); };
 $("stock").oninput = (e) => { state.stock = +e.target.value; drawShelf(); };
-$("method").onclick = (e) => { const m = e.target.dataset.m; if (m) { state.method = m; drawRec(); document.querySelector(`#method [data-m="${m}"]`).focus({ preventScroll: true }); } };
 $("q").oninput = (e) => { state.q = e.target.value / 100; drawQ(); };
-setProduct(state.p);
-const ro = new ResizeObserver(() => drawShelf()); ro.observe(document.querySelector(".stage"));
+drawCut(); drawPath(); drawRec(); drawScale(); drawCold(); setProduct(state.p);
+let ww = innerWidth; addEventListener("resize", () => { if (innerWidth !== ww) { ww = innerWidth; layout(); drawCold(); drawFan(); drawShelf(); } });
+document.fonts.ready.then(() => { drawCold(); drawFan(); });
 }
 </script>
 </body>

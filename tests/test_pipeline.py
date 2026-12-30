@@ -35,3 +35,10 @@ def test_model_predicts_non_negative_counts():
     model = fit(g, 1)
     preds = model.predict(g.dropna(subset=FEATURES)[FEATURES].head(50))
     assert (preds >= 0).all()
+
+
+def test_a_late_correction_replaces_the_first_number():
+    raw = pd.DataFrame({"series_id": [0, 0, 0], "week": ["2026-01-05"] * 2 + ["2026-01-12"], "units": [30, 42, 10], "promo": 0,
+                        "loaded_at": pd.to_datetime(["2026-01-20", "2026-01-12", "2026-01-13"])})
+    s = m.silver(m.bronze(raw))
+    assert s["units"].tolist() == [30, 10]          # the row loaded on 20 January wins, whatever the file order

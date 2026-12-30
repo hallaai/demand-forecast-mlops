@@ -20,10 +20,11 @@ def job_graph(path="docs/job_graph.png"):
         "ingest": (2, 14, "ingest", "DLT: sales_ingest", "#6a1b9a"),
         "medallion": (20, 14, "medallion", "silver→gold", GREEN),
         "train": (38, 14, "train", "fit + register", GREEN),
-        "forecast": (56, 14, "forecast_and_compare", "score @champion", GREEN),
-        "drift": (77, 14, "drift_check", "WAPE_4w > 0.45 ?", BLUE),
-        "retrain": (93, 14, "retrain_on_drift", "only if true", GREY),
-        "reconcile": (38, 2, "reconcile", "12 + 8 Spark tasks", GREEN),
+        "forecast": (56, 14, "forecast_compare", "score @champion", GREEN),
+        "monitor": (74, 14, "monitor", "why did it change?", GREEN),
+        "drift": (92, 14, "drift_check", "retrain = true ?", BLUE),
+        "retrain": (92, 2, "retrain_on_drift", "only if true", GREY),
+        "reconcile": (38, 2, "reconcile", "1 task per category", GREEN),
         "scenarios": (56, 2, "scenarios", "1 task per product", GREEN),
     }
     for key,(x,y,title,sub,color) in nodes.items():
@@ -36,10 +37,10 @@ def job_graph(path="docs/job_graph.png"):
         x0=nodes[a][0]+15; y0=ya or nodes[a][1]+3.5
         x1=nodes[b][0];    y1=yb or nodes[b][1]+3.5
         ax.add_patch(FancyArrowPatch((x0,y0),(x1,y1),arrowstyle="->",mutation_scale=14,color=GREY,lw=1.4))
-    arrow("ingest","medallion"); arrow("medallion","train"); arrow("train","forecast"); arrow("forecast","drift"); arrow("reconcile","scenarios")
+    arrow("ingest","medallion"); arrow("medallion","train"); arrow("train","forecast"); arrow("forecast","monitor"); arrow("monitor","drift"); arrow("reconcile","scenarios")
     ax.add_patch(FancyArrowPatch((35,15),(38,7),arrowstyle="->",mutation_scale=14,color=GREY,lw=1.4))
-    ax.add_patch(FancyArrowPatch((92,17.5),(93,17.5),arrowstyle="->",mutation_scale=14,color=GREY,lw=1.4))
-    ax.text(91.2,22.2,"true",fontsize=7,color=GREEN)
+    ax.add_patch(FancyArrowPatch((99.5,13.6),(99.5,9.6),arrowstyle="->",mutation_scale=14,color=GREY,lw=1.4))
+    ax.text(100.3,11.2,"true",fontsize=7,color=GREEN)
     ax.text(0,24,"Job: demand_forecast_weekly  ·  schedule: Mondays 06:00 Europe/Helsinki  ·  runs as service principal",
             fontsize=9.5,color=INK,weight="bold")
     fig.tight_layout(); fig.savefig(path); plt.close(fig)

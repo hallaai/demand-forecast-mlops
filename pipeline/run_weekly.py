@@ -36,9 +36,10 @@ def run(cfg: dict) -> dict:
     for origin in test_weeks:
         history = gold[gold["week"] <= origin]
         drift = None
-        if len(log["forecasts"]) >= 4:
-            recent = pd.DataFrame(log["forecasts"][-4:])
-            drift = wape(recent["actual"].values, recent["forecast_h1"].values)
+        # Only 1-week forecasts whose target week has arrived, and errors per product (totals hide them).
+        arrived = [f for f in log["forecasts"] if f["horizon"] == 1 and pd.Timestamp(f["target_week"]) <= origin][-4:]
+        if len(arrived) == 4:
+            drift = sum(f["abs_error"] for f in arrived) / max(sum(f["actual"] for f in arrived), 1e-9)
         reason = None
         if models is None:
             reason = "initial"
@@ -64,7 +65,8 @@ def run(cfg: dict) -> dict:
             log["forecasts"].append({"origin": str(pd.Timestamp(origin).date()), "horizon": h,
                                      "target_week": str(target_week.date()),
                                      "forecast_h1" if h == 1 else "forecast_h4": joined["forecast"].sum(),
-                                     "actual": joined["actual"].sum()})
+                                     "actual": joined["actual"].sum(),
+                                     "abs_error": float((joined["forecast"] - joined["actual"]).abs().sum())})
     return log
 
 
