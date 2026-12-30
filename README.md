@@ -225,6 +225,15 @@ products took 36 s**, so Spark does not pay at this size. It pays when one machi
 covariance matrix alone takes 80 GB for 100,000 products. A crashed task was repeated by Spark with an identical result.
 Use one LightGBM thread per task: with the default, a run on 2 cores was still going after 9 minutes instead of 33 s.
 
+## Which features the forecast relies on
+
+`python -m pipeline.importance` writes `docs/feature_importance.json`, and the same numbers go to the MLflow run as `importance.json`. Two measures:
+
+* **SHAP** (LightGBM computes it with `predict(pred_contrib=True)`, no extra package): the average size of each feature's effect on a prediction. The rolling means carry most of it: **49.7%** for `roll_mean_4` and **26.0%** for `roll_mean_13`. `lag_52` gets **9.8%**, and `lag_1` gets **5.0%**.
+* **Gain** (`booster_.feature_importance("gain")`): how much each feature improved the trees. The same two means lead: **51.5%** and **42.9%**. `lag_52` gets **1.6%**.
+
+The two measures disagree on the small features, so check both. The page shows the global ranking and one ranking per product (Avocado, Wool jumper, Hoodie, Knit vest). On Spark the model is trained once on the driver, so the importance is in the MLflow run, not in the executor logs.
+
 ## Foundation models
 
 `python -m pipeline.foundation accuracy` runs Chronos without any training on the same test. After MinT:

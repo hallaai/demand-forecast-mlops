@@ -66,7 +66,7 @@ def export() -> dict:
                "cold": {k: v for r in [mean(load("cold_start_results"))] for k, v in r.items()}, "chronos_cold": mean(load("foundation_cold")),
                "training": mean(load("training_results")), "drift": load("drift_results"), "causal": load("causal_results"),
                "chronos_gap": round(float(np.mean([r["Chronos-2"]["gap"] for r in load("foundation_accuracy")])), 4),
-               "season": load("seasonality_results"), "bench": {k: v for k, v in load("spark_bench").items() if k != "task_seconds"}}
+               "season": load("seasonality_results"), "importance": load("feature_importance"), "bench": {k: v for k, v in load("spark_bench").items() if k != "task_seconds"}}
     return {"last_week": str(units.index[-1].date()), "products": products, "categories": categories, "results": results}
 
 
