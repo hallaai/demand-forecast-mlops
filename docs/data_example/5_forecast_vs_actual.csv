@@ -4,4 +4,4 @@ series_id,product,origin_week,target_week,forecast,actual,abs_error
 25,Wool jumper,2026-12-14,2026-12-21,40.6,57.0,16.4
 26,Cardigan,2026-12-14,2026-12-21,57.3,52.0,5.3
 30,Blue jeans,2026-12-14,2026-12-21,130.1,90.0,40.1
-39,Parka,2026-12-14,2026-12-21,25.0,16.0,9.0
+39,Denim jacket,2026-12-14,2026-12-21,25.0,16.0,9.0

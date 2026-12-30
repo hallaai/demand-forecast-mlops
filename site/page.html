@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Forecasts that add up</title>
-<meta name="claude:search" content="Interactive explainer about demand forecasting on Spark and Databricks. Cut 40 products across workers, watch forecast reconciliation make them add up, compare LightGBM with Chronos, and see cold start, data leakage, drift, retraining and stock scenarios. Bold colour bands, avocado logo.">
+<meta name="claude:search" content="Interactive explainer about demand forecasting on Spark and Databricks. Split 40 products across workers, watch forecast reconciliation make them add up, compare LightGBM with Chronos, and see cold start, data leakage, drift, retraining and stock scenarios. Bold colour bands, avocado logo.">
 <meta name="description" content="Demand forecasting on Spark: split the work across machines and still get forecasts that add up. Reconciliation, foundation models, cold start, drift and MLOps, with measured results.">
 <meta property="og:title" content="Forecasts that add up"><meta property="og:description" content="Split a demand forecast across machines and still get numbers that add up. Try it on 40 products.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><defs><linearGradient id='g'><stop offset='0' stop-color='%237dbb3c'/><stop offset='.5' stop-color='%23dfe99a'/><stop offset='1' stop-color='%236b4a2a'/></linearGradient></defs><path d='M16 2c5 0 6 6 8 11 5 10-1 17-8 17S3 23 8 13c2-5 3-11 8-11z' fill='url(%23g)'/><circle cx='16' cy='20' r='5' fill='%237c4326'/></svg>">
@@ -49,13 +49,13 @@ table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:10px 12p
   <div class="top"><span class="brand"><svg viewBox="0 0 44 52" aria-hidden="true"><defs><linearGradient id="av"><stop offset="0" stop-color="#8fd14a"/><stop offset=".32" stop-color="#c3df78"/><stop offset=".55" stop-color="#eef0a4"/><stop offset=".78" stop-color="#a88a4a"/><stop offset="1" stop-color="#4a3020"/></linearGradient><linearGradient id="as"><stop offset="0" stop-color="#4f9a2f"/><stop offset=".55" stop-color="#36532f"/><stop offset="1" stop-color="#120d0a"/></linearGradient></defs><path d="M22 1c8 0 10 9 13 17 8 17-1 32-13 32S1 35 9 18C12 10 14 1 22 1z" fill="url(#as)"/><path d="M22 5c6 0 7 8 10 15 6 14-1 26-10 26S6 34 12 20c3-7 4-15 10-15z" fill="url(#av)"/><path d="M33 31c2 3 1 7-1 9m-1-19c1 1 2 3 1 5" stroke="#2b1a10" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="22" cy="33" r="7.5" fill="#7c4326"/><circle cx="19.5" cy="30.5" r="2" fill="#b57a4e"/></svg>Demand forecasting on Spark</span><a href="https://github.com/hallaai/demand-forecast-mlops">Code</a></div>
   <nav class="nav" aria-label="Sections"><a href="#cut-it">Split</a><a href="#spark">Spark</a><a href="#reconciliation">Reconciliation</a><a href="#foundation">Chronos</a><a href="#cold-start">Cold start</a><a href="#split">Leakage</a><a href="#mlops">MLOps</a><a href="#drift">Drift</a><a href="#proof">Tests</a><a href="#data">Data</a><a href="#example">Example</a><a href="#results">Results</a></nav>
   <div class="lead" style="margin:clamp(10px,2vw,26px) 0 26px"><h1>Forecast every product, and make it add up</h1><p>A shop plans the next 12 weeks. Buyers need a number for each product, category managers for each category, and logistics for the total. All three must agree.</p></div>
-  <dl class="facts"><div><dt>40</dt><dd>products, from avocado to parka</dd></div><div><dt>8</dt><dd>categories, food and clothes</dd></div><div><dt>208</dt><dd>weeks of sales, 4 years</dd></div><div><dt>12</dt><dd>weeks ahead, every week anew</dd></div></dl>
+  <dl class="facts"><div><dt>40</dt><dd>products, from avocado to denim jacket</dd></div><div><dt>8</dt><dd>categories, food and clothes</dd></div><div><dt>208</dt><dd>weeks of sales, 4 years</dd></div><div><dt>12</dt><dd>weeks ahead, every week anew</dd></div></dl>
   <div class="cat" id="cat"></div>
   <p class="note" style="margin:16px 0 0">Units sold per week, January 2023 to December 2026. The shop is synthetic: categories have seasons, shared ups and downs, and promotions.</p>
 </div></header>
 <main>
 <section class="dark" id="cut-it" style="padding-top:0"><div class="w">
-  <div class="lead"><h2>Where would you cut the data?</h2><p>Real shops have a hundred thousand products, too many for one machine. Try it with 40 and four workers. Split the work and see whether the numbers still agree.</p></div>
+  <div class="lead"><h2>How should the work be split between workers?</h2><p>Real shops have a hundred thousand products, too many for one machine, so the work is split into pieces, one piece per worker. Each button below is one way to make the pieces. Pick one and check whether the numbers still agree.</p></div>
   <div class="seg" id="cut" role="group" aria-label="How to split the work"></div>
   <div id="stage" aria-hidden="true"></div>
   <div class="res" aria-live="polite"><span class="num" id="cn"></span><p id="ct"></p></div>
@@ -250,9 +250,9 @@ $("cat").innerHTML = D.categories.map((c, i) => { const h = c.history, m = Math.
 
 /* ---- hero: tiles fly to the workers ---- */
 const CUTS = {
-  product: ["By product", "40 tasks", R.cuts.product.category, "Fast, but nobody forecasts the category.", "Each worker gets a random mix. A product never meets the rest of its category, so totals are plain sums and share all their errors."],
-  category: ["By category", "8 tasks", R.cuts.category.category, "The numbers agree, and four workers share the job.", "All five products of a category land on one worker, together with the forecast for the category. That is all reconciliation needs."],
-  whole: ["No cut", "1 task", R.cuts.whole.category, "No more accurate, and three workers sit idle.", "One matrix for the whole shop. It fits here, but it grows with the square of the number of products."] };
+  product: ["Split by product", "40 tasks", R.cuts.product.category, "Fast, but nobody forecasts the category.", "Each worker gets a random mix. A product never meets the rest of its category, so totals are plain sums and share all their errors."],
+  category: ["Split by category", "8 tasks", R.cuts.category.category, "The numbers agree, and four workers share the job.", "All five products of a category land on one worker, together with the forecast for the category. That is all reconciliation needs."],
+  whole: ["No split, one worker", "1 task", R.cuts.whole.category, "No more accurate, and three workers sit idle.", "One matrix for the whole shop. It fits here, but it grows with the square of the number of products."] };
 let cut = "category";
 $("cut").innerHTML = Object.entries(CUTS).map(([k, c]) => `<button data-c="${k}">${c[0]}<small>${c[1]}</small></button>`).join("");
 $("stage").innerHTML = [1, 2, 3, 4].map((i) => `<div class="lane"><b>Worker ${i}</b><em></em></div>`).join("") + D.products.map((p) => `<div class="tile" style="background:${TINT[D.categories.findIndex((c) => c.name === p.category)]}">${p.name}</div>`).join("");
@@ -343,9 +343,9 @@ $("mhow").onclick = () => { $("dt").textContent = M[method][0]; $("db").innerHTM
 $("dlg").onclick = (e) => { if (e.target === $("dlg")) $("dlg").close(); };
 const X = R.fusion["LightGBM + Chronos-2"];
 { const f = F["mint + top_down"], x = X["mint + top_down"], t = F.top_down, m = F.mint_shrink;
-  $("mix").textContent = `Yes. The average of MinT and top-down cut the product error of MinT from ${pct(m.product, 1)} to ${pct(f.product, 1)}. It did not beat top-down alone (${pct(t.product, 1)}). Mixing the models too, LightGBM with Chronos-2, gave ${pct(x.product, 1)} for products and ${pct(x.category, 1)} for categories, the best pair here. A mixture is mostly insurance: you need not know in advance which method will win.`;
+  $("mix").innerHTML = `Yes. The average of MinT and top-down cut the product error of MinT from <b>${pct(m.product, 1)}</b> to <b>${pct(f.product, 1)}</b>. It did not beat top-down alone (<b>${pct(t.product, 1)}</b>). Mixing the models too, LightGBM with Chronos-2, gave <b>${pct(x.product, 1)}</b> for products and <b>${pct(x.category, 1)}</b> for categories, the best pair here. A mixture is mostly insurance: you need not know in advance which method will win.`;
   const l = R.fusion.LightGBM.mint_shrink, c = R.fusion["Chronos-2"].mint_shrink, z = X.mint_shrink;
-  $("fmp").textContent = `On products Chronos-2 made ${pct(1 - c.product / l.product)} less error than LightGBM. On categories they are level. Averaging the two did not improve on Chronos-2 for products (${pct(z.product, 1)}).`;
+  $("fmp").innerHTML = `On products Chronos-2 made <b>${pct(1 - c.product / l.product)}</b> less error than LightGBM. On categories they are level. Averaging the two did not improve on Chronos-2 for products (<b>${pct(z.product, 1)}</b>).`;
   const T0 = R.training, sum = [
     ["Can the work be split without losing accuracy?", "Yes, by category. One worker holds a whole category, so reconciliation needs no other worker.", `Category error ${pct(R.cuts.category.category, 1)} split, ${pct(R.cuts.whole.category, 1)} in one piece`],
     ["Which reconciliation?", "Not bottom-up. MinT is the safe default, and averaging it with top-down helped.", `Product error: bottom-up ${pct(F.bottom_up.product, 1)}, MinT ${pct(m.product, 1)}, mixed ${pct(f.product, 1)}`],
@@ -353,7 +353,7 @@ const X = R.fusion["LightGBM + Chronos-2"];
     ["New products?", "Four weeks of sales are enough for a useful forecast. Before that, ask the buyer.", `Error ${pct(R.cold.PyTorch[0].wape)} with no sales, ${pct(R.cold.PyTorch[4].wape)} after 4 weeks`],
     ["How often to retrain?", "Every quarter, and when behaviour changes. Weekly retraining bought almost nothing.", `After a jump in demand: ${pct(T0.shock.never.after, 1)} never, ${pct(T0.shock["13 weeks"].after, 1)} quarterly, ${pct(T0.shock["1 week"].after, 1)} weekly`],
     ["When is Spark worth it?", "When products run into the tens of thousands or models need many past forecasts. Below that, use one machine.", `320 products: ${fmt(R.bench.one_task_one_total)} s in one task, ${fmt(R.bench.spark_2)} s as 64 Spark tasks on 2 cores`]];
-  $("sum").innerHTML = sum.map(([a, b, c]) => `<tr><td><b>${a}</b></td><td data-l="Answer">${b}</td><td data-l="Measured">${c}</td></tr>`).join(""); }
+  $("sum").innerHTML = sum.map(([a, b, c]) => `<tr><td><b>${a}</b></td><td data-l="Answer">${b}</td><td data-l="Measured">${c.replace(/(\d[\d.,]*%|\d[\d.,]* s\b)/g, "<b>$1</b>")}</td></tr>`).join(""); }
 
 /* ---- scale ---- */
 const B = R.bench, NP = [100, 320, 1000, 3000, 10000, 20000, 50000, 80000, 1e5, 2e5, 5e5, 1e6, 2e6], NC = [2, 4, 8, 16, 32, 64, 128, 256, 512];
@@ -362,9 +362,9 @@ const dur = (s) => s < 90 ? `${fmt(s)} s` : s < 5400 ? `${fmt(s / 60)} min` : s 
 const drawScale = () => {
   const n = NP[+$("np").value], c = NC[+$("nc").value], tasks = Math.ceil(n / 100), t = 2.5 + 0.0943 * Math.min(100, n), a = Math.ceil(tasks / c) * t, b = 2.5 + 0.0943 * n, m = Math.max(a, b), gb = (n * n * 8) / 1e9;
   $("npo").textContent = fmt(n); $("nco").textContent = c;
-  $("sb").innerHTML = [[`Cut by category: ${fmt(tasks)} task${tasks > 1 ? "s" : ""}`, a], ["No cut: one task, one core", b]].map(([l, v]) => `<div><span class="t"><span>${l}</span><b>${dur(v)}</b></span><i style="width:${Math.max(0.6, (100 * v) / m)}%"></i></div>`).join("");
+  $("sb").innerHTML = [[`Split by category: ${fmt(tasks)} task${tasks > 1 ? "s" : ""}`, a], ["No split: one task, one core", b]].map(([l, v]) => `<div><span class="t"><span>${l}</span><b>${dur(v)}</b></span><i style="width:${Math.max(0.6, (100 * v) / m)}%"></i></div>`).join("");
   $("mem").textContent = gb < 1 ? `${fmt(gb * 1000)} MB` : gb < 1000 ? `${fmt(gb)} GB` : `${(gb / 1000).toFixed(1)} TB`;
-  $("memt").textContent = `of memory for the matrix alone if ${fmt(n)} products are reconciled at once. Cut by category, each worker holds ${fmt((101 * 101 * 8) / 1000)} KB.`;
+  $("memt").textContent = `of memory for the matrix alone if ${fmt(n)} products are reconciled at once. Split by category, each worker holds ${fmt((101 * 101 * 8) / 1000)} KB.`;
 };
 $("np").oninput = $("nc").oninput = drawScale;
 

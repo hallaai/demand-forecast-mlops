@@ -193,7 +193,7 @@ category. WAPE, lower is better:
   and substitutions break that, so the pipeline defaults to MinT.
 * **Mixing works as insurance.** An average of forecasts that add up also adds up. MinT + top-down cut the error of MinT
   by 1.9 points and stayed 0.4 behind the best single method.
-* **Quantiles are not additive.** Summed product P90s were 17% above the category P90. So whole futures are reconciled,
+* **Quantiles are not additive.** Summed product P90s were **17%** above the category P90. So whole futures are reconciled,
   and quantiles are read from them at any level (`pipeline/paths.py`).
 
 **More levels.** Two are enough here. `summing_matrix(dim, ["total", "department", "category", "subgroup"])` builds the
@@ -212,9 +212,9 @@ gold.groupBy("category").applyInPandas(branch_task, schema=PATH_SCHEMA)     # pi
 4. **Total demand.** Each category returns 1,000 futures. Number 17 uses the errors of the same past week everywhere, so
    Spark sums number 17 over all categories, and only then reads the quantiles (`shop_quantiles`).
 
-Does the cut cost accuracy? `python -m pipeline.evaluate_cuts`:
+Does splitting the work by category cost accuracy? `python -m pipeline.evaluate_cuts`:
 
-| Cut | Tasks | Category error | Product error |
+| Split of the work | Tasks | Category error | Product error |
 |---|---|---|---|
 | by product | 40 | 16.3% | 27.8% |
 | **by category** | 8 | 15.6% | 27.6% |
@@ -237,7 +237,7 @@ Use one LightGBM thread per task: with the default, a run on 2 cores was still g
 | LightGBM + Chronos-2, averaged | 25.8% | **15.3%** |
 
 * **What it forecasts:** each product *and* each category, from its own history. It does not know that they belong
-  together: the two levels were 3% apart. Reconciliation after it is the same as for LightGBM.
+  together: the two levels were **3%** apart. Reconciliation after it is the same as for LightGBM.
 * **On Databricks:** weights are downloaded once to a Unity Catalog volume. `mapInPandas` lets any worker forecast any
   series, with one copy of the weights per Python worker. Then `groupBy("category")` for the reconciliation. See
   [`04b_foundation.py`](databricks/notebooks/04b_foundation.py); the same code ran on a local Spark.
@@ -254,7 +254,7 @@ Use one LightGBM thread per task: with the default, a run on 2 cores was still g
 | off season | no sales now and hardly any a year ago | stays established |
 
 **Seasonality** comes from `lag_52` and `week_of_year` for products and from yearly waves for categories. Without the two
-features the error for outerwear rose from 37% to 44%.
+features the error for outerwear rose from **37%** to **44%**.
 
 **Cold start** (`python -m pipeline.cold_start`), products the models never saw, WAPE for the next 4 weeks:
 
@@ -274,7 +274,7 @@ with each run: WAPE, bias, coverage of P10 to P90, and pinball loss. The job use
 Train on 112 weeks, calibrate on the next 40, leave 12 weeks out, test on 33 start weeks. The calibration weeks act as the
 validation set: they set the quantiles and the matrix. No model settings were tuned; if you tune, add another block.
 
-A feature that looked 4 weeks ahead, tested with a random split, promised 22% error. The real future gave 29%.
+A feature that looked 4 weeks ahead, tested with a random split, promised **22%** error. The real future gave **29%**.
 
 ## Drift: products or customers?
 
@@ -293,8 +293,8 @@ A feature that looked 4 weeks ahead, tested with a random split, promised 22% er
 Seasons shift inputs too, hence 6 false alarms for "inputs changed". That is why it never retrains by itself.
 
 **Did the change help the shop?** With many stores, draw stores at random (A/B test). With one pilot store, use a synthetic
-control. On 1,000 simulated chains with a true effect of +10%, before-and-after said +3.1%, difference in differences
-+13.8%, synthetic control +11.9% (`python -m pipeline.evaluate_causal`). Uplift models answer who reacts, and need a
+control. On 1,000 simulated chains with a true effect of +10%, before-and-after said **+3.1%**, difference in differences
+**+13.8%**, synthetic control **+11.9%** (`python -m pipeline.evaluate_causal`). Uplift models answer who reacts, and need a
 randomised test first.
 
 ## Purchasing scenarios
@@ -325,7 +325,7 @@ Forecast against sales, next week:
 | 25 | Wool jumper | 40.6 | 57.0 | 16.4 |
 | 26 | Cardigan | 57.3 | 52.0 | 5.3 |
 | 30 | Blue jeans | 130.1 | 90.0 | 40.1 |
-| 39 | Parka | 25.0 | 16.0 | 9.0 |
+| 39 | Denim jacket | 25.0 | 16.0 | 9.0 |
 
 Storage, formats, late data, SCD, MERGE and versions: [`docs/data_architecture.md`](docs/data_architecture.md).
 
@@ -368,7 +368,7 @@ mlflow ui --backend-store-uri sqlite:///artifacts/mlflow.db   # browse runs and 
 
 ## What I take from it
 
-* Cut the work by category: same accuracy as one big matrix, and no worker waits for another.
+* Split the work by category: same accuracy as one big matrix, and no worker waits for another.
 * Do not use bottom-up. MinT is the safe default; averaging it with top-down helped.
 * Try a pretrained model first. It needed no training and was better on products.
 * Four weeks of sales are enough for a useful forecast. Before that, ask the buyer.
@@ -380,5 +380,5 @@ mlflow ui --backend-store-uri sqlite:///artifacts/mlflow.db   # browse runs and 
 * The synthetic products keep steady shares of their category, which flatters top-down.
 * Sales are taken as demand. With real data, weeks with an empty shelf must be corrected first.
 * The first chart sums over all series, so its WAPE is lower than the error per product, which matters for stock.
-* The P90 covered 88% of product weeks: ranges are slightly too narrow.
+* The P90 covered **88%** of product weeks: ranges are slightly too narrow.
 * 04 and 05 need two reference tables, `dim_series` and `inventory`. `00_seed_synthetic.py` creates them in dev.

@@ -18,7 +18,7 @@ CATALOG = {
     "Tops": ("Clothes", 26, 0.35, [("White T-shirt", 95), ("Linen shirt", 40), ("Striped top", 30), ("Polo", 26), ("Tank top", 34)]),
     "Knitwear": ("Clothes", 48, 0.60, [("Wool jumper", 42), ("Cardigan", 28), ("Turtleneck", 22), ("Hoodie", 60), ("Knit vest", 10)]),
     "Trousers": ("Clothes", 40, 0.12, [("Blue jeans", 70), ("Chinos", 36), ("Wide-leg jeans", 30), ("Leggings", 48), ("Cargo trousers", 16)]),
-    "Outerwear": ("Clothes", 46, 0.75, [("Rain jacket", 26), ("Puffer jacket", 24), ("Trench coat", 9), ("Fleece", 30), ("Parka", 14)]),
+    "Outerwear": ("Clothes", 46, 0.75, [("Rain jacket", 26), ("Puffer jacket", 24), ("Trench coat", 9), ("Fleece", 30), ("Denim jacket", 14)]),
 }
 
 # Weeks a unit can be sold after it arrives. Products that are not listed do not expire.

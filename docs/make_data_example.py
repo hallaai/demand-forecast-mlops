@@ -54,7 +54,7 @@ model = fit(gold[gold["week"] <= origin], 1)
 now = gold[(gold["week"] == origin)].dropna(subset=FEATURES)
 fc = now.assign(forecast=model.predict(now[FEATURES]), origin_week=origin.date(), target_week=pd.Timestamp(weeks[-1]).date())
 fc.insert(1, "product", fc["series_id"].map(names))
-show = fc[fc["product"].isin(["Avocado", "Banana", "Wool jumper", "Cardigan", "Blue jeans", "Parka"])]
+show = fc[fc["product"].isin(["Avocado", "Banana", "Wool jumper", "Cardigan", "Blue jeans", "Denim jacket"])]
 show[["series_id", "product", "origin_week", "target_week", "forecast"]].round(1).to_csv(OUT / "4_forecast.csv", index=False)
 act = silver[silver["week"] == weeks[-1]].set_index("series_id")["units"]
 show = show.assign(actual=show["series_id"].map(act))
