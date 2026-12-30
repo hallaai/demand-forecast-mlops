@@ -13,8 +13,9 @@ def bronze(raw: pd.DataFrame) -> pd.DataFrame:
 
 
 def silver(b: pd.DataFrame) -> pd.DataFrame:
-    """Drop duplicates, negative sales, and make the grid dense (zero weeks kept)."""
-    s = b[b["units"] >= 0].drop_duplicates(["series_id", "week"]).sort_values(["series_id", "week"])
+    """One row per product and week, no negative sales. If a week was sent twice, the latest version wins."""
+    order = [c for c in ("series_id", "week", "loaded_at") if c in b]
+    s = b[b["units"] >= 0].sort_values(order, kind="stable").drop_duplicates(["series_id", "week"], keep="last")
     return s.reset_index(drop=True)
 
 

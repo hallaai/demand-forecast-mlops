@@ -99,7 +99,7 @@ resource "databricks_grants" "demand_schema" {
   schema = "${databricks_catalog.demand.name}.${databricks_schema.demand.name}"
   grant {
     principal  = databricks_group.service.display_name
-    privileges = ["USE_SCHEMA", "SELECT", "MODIFY"]
+    privileges = ["USE_SCHEMA", "SELECT", "MODIFY", "CREATE_TABLE"]
   }
   grant {
     principal  = databricks_group.engineers.display_name

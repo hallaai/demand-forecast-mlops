@@ -1,0 +1,452 @@
+[
+ {
+  "LightGBM": {
+   "none": {
+    "category": 0.1613690820372794,
+    "product": 0.2906842906163573
+   },
+   "bottom_up": {
+    "category": 0.17532945779991777,
+    "product": 0.2906842906163573
+   },
+   "top_down": {
+    "category": 0.1613690820372794,
+    "product": 0.26062035295509856
+   },
+   "ols": {
+    "category": 0.16105723577019812,
+    "product": 0.2893379421727262
+   },
+   "wls_struct": {
+    "category": 0.16361389021910294,
+    "product": 0.2873046400976616
+   },
+   "wls_var": {
+    "category": 0.16385816114835453,
+    "product": 0.2823401190338991
+   },
+   "mint_shrink": {
+    "category": 0.16240916537212252,
+    "product": 0.2815936136098616
+   },
+   "mint + top_down": {
+    "category": 0.16129281807303,
+    "product": 0.26470455715896346
+   }
+  },
+  "Chronos-Bolt": {
+   "none": {
+    "category": 0.16796910191670233,
+    "product": 0.27421647659289855
+   },
+   "mint_shrink": {
+    "category": 0.16874239549146636,
+    "product": 0.2707365307946281
+   },
+   "top_down": {
+    "category": 0.16796910191670233,
+    "product": 0.26350640440457507
+   },
+   "mint + top_down": {
+    "category": 0.16818342766585,
+    "product": 0.26495063123408247
+   }
+  },
+  "Chronos-2": {
+   "none": {
+    "category": 0.17223898339244795,
+    "product": 0.26690009191841696
+   },
+   "mint_shrink": {
+    "category": 0.1698314123795033,
+    "product": 0.2682347196485924
+   },
+   "top_down": {
+    "category": 0.17223898339244795,
+    "product": 0.26774592520789897
+   },
+   "mint + top_down": {
+    "category": 0.17096454655933363,
+    "product": 0.2662694965352538
+   }
+  },
+  "LightGBM + Chronos-2": {
+   "none": {
+    "category": 0.16461281235936984,
+    "product": 0.269060998773319
+   },
+   "mint_shrink": {
+    "category": 0.16432631665474282,
+    "product": 0.26708628954973035
+   },
+   "top_down": {
+    "category": 0.16461281235936984,
+    "product": 0.2621197080553693
+   },
+   "mint + top_down": {
+    "category": 0.16423275153179992,
+    "product": 0.2619928185992759
+   }
+  }
+ },
+ {
+  "LightGBM": {
+   "none": {
+    "category": 0.1371312345702542,
+    "product": 0.2827772358448503
+   },
+   "bottom_up": {
+    "category": 0.1574346905367765,
+    "product": 0.2827772358448503
+   },
+   "top_down": {
+    "category": 0.1371312345702542,
+    "product": 0.24784251163821214
+   },
+   "ols": {
+    "category": 0.13795508216625207,
+    "product": 0.279359409602136
+   },
+   "wls_struct": {
+    "category": 0.14285240810337205,
+    "product": 0.2785431674417785
+   },
+   "wls_var": {
+    "category": 0.14246846440564798,
+    "product": 0.27386027014799913
+   },
+   "mint_shrink": {
+    "category": 0.14114639398061812,
+    "product": 0.2731737488737477
+   },
+   "mint + top_down": {
+    "category": 0.1379941558967366,
+    "product": 0.2536016699334766
+   }
+  },
+  "Chronos-Bolt": {
+   "none": {
+    "category": 0.1335443025190068,
+    "product": 0.25322957866516366
+   },
+   "mint_shrink": {
+    "category": 0.1328549945645217,
+    "product": 0.24900140997701523
+   },
+   "top_down": {
+    "category": 0.1335443025190068,
+    "product": 0.2457057714555271
+   },
+   "mint + top_down": {
+    "category": 0.13273926760617677,
+    "product": 0.24462451227257012
+   }
+  },
+  "Chronos-2": {
+   "none": {
+    "category": 0.13530525628356527,
+    "product": 0.24940630025668567
+   },
+   "mint_shrink": {
+    "category": 0.13577521193902947,
+    "product": 0.24862408477393627
+   },
+   "top_down": {
+    "category": 0.13530525628356527,
+    "product": 0.24633089525585541
+   },
+   "mint + top_down": {
+    "category": 0.1352493571919923,
+    "product": 0.24529542511527677
+   }
+  },
+  "LightGBM + Chronos-2": {
+   "none": {
+    "category": 0.1341744736123936,
+    "product": 0.25682535171608223
+   },
+   "mint_shrink": {
+    "category": 0.13679053677752798,
+    "product": 0.2537817817907417
+   },
+   "top_down": {
+    "category": 0.1341744736123936,
+    "product": 0.24603423603709057
+   },
+   "mint + top_down": {
+    "category": 0.13500530609810898,
+    "product": 0.24703892608280575
+   }
+  }
+ },
+ {
+  "LightGBM": {
+   "none": {
+    "category": 0.15637540000018058,
+    "product": 0.2835161592655498
+   },
+   "bottom_up": {
+    "category": 0.18027037222651845,
+    "product": 0.2835161592655498
+   },
+   "top_down": {
+    "category": 0.15637540000018058,
+    "product": 0.2502622303834875
+   },
+   "ols": {
+    "category": 0.1577161511000736,
+    "product": 0.2774836763781528
+   },
+   "wls_struct": {
+    "category": 0.16353407002649936,
+    "product": 0.2772713894453158
+   },
+   "wls_var": {
+    "category": 0.16286753782183017,
+    "product": 0.2730343702088293
+   },
+   "mint_shrink": {
+    "category": 0.15992942371104568,
+    "product": 0.27114063036317093
+   },
+   "mint + top_down": {
+    "category": 0.15733329689643072,
+    "product": 0.25227518697178464
+   }
+  },
+  "Chronos-Bolt": {
+   "none": {
+    "category": 0.1584876634803758,
+    "product": 0.25377730741001425
+   },
+   "mint_shrink": {
+    "category": 0.15756544698326863,
+    "product": 0.2523476086569049
+   },
+   "top_down": {
+    "category": 0.1584876634803758,
+    "product": 0.25248443724394753
+   },
+   "mint + top_down": {
+    "category": 0.1576390571009871,
+    "product": 0.24909315582031694
+   }
+  },
+  "Chronos-2": {
+   "none": {
+    "category": 0.1614877194754975,
+    "product": 0.2514720950868841
+   },
+   "mint_shrink": {
+    "category": 0.15996670278374642,
+    "product": 0.25244835067174765
+   },
+   "top_down": {
+    "category": 0.1614877194754975,
+    "product": 0.25439791191407307
+   },
+   "mint + top_down": {
+    "category": 0.16058107803499272,
+    "product": 0.2504287705558237
+   }
+  },
+  "LightGBM + Chronos-2": {
+   "none": {
+    "category": 0.1571790921389634,
+    "product": 0.2574949590636356
+   },
+   "mint_shrink": {
+    "category": 0.15832501591099823,
+    "product": 0.2535263692682706
+   },
+   "top_down": {
+    "category": 0.15717909213896336,
+    "product": 0.25152545419523237
+   },
+   "mint + top_down": {
+    "category": 0.15749697527274598,
+    "product": 0.2482680597374208
+   }
+  }
+ },
+ {
+  "LightGBM": {
+   "none": {
+    "category": 0.15776997185237893,
+    "product": 0.2909984081118407
+   },
+   "bottom_up": {
+    "category": 0.17939876898151016,
+    "product": 0.2909984081118407
+   },
+   "top_down": {
+    "category": 0.1577699718523789,
+    "product": 0.248290126072214
+   },
+   "ols": {
+    "category": 0.15844317023086557,
+    "product": 0.28694090594954286
+   },
+   "wls_struct": {
+    "category": 0.16386930515970113,
+    "product": 0.28606291001470724
+   },
+   "wls_var": {
+    "category": 0.1641195434239453,
+    "product": 0.2806551753715212
+   },
+   "mint_shrink": {
+    "category": 0.1624874986772633,
+    "product": 0.2795124617388949
+   },
+   "mint + top_down": {
+    "category": 0.15907464403574406,
+    "product": 0.25800205642411506
+   }
+  },
+  "Chronos-Bolt": {
+   "none": {
+    "category": 0.159952125616556,
+    "product": 0.263932895124186
+   },
+   "mint_shrink": {
+    "category": 0.1603440133391196,
+    "product": 0.2614916662775159
+   },
+   "top_down": {
+    "category": 0.159952125616556,
+    "product": 0.25070321792490785
+   },
+   "mint + top_down": {
+    "category": 0.15979333074038846,
+    "product": 0.2527890160040923
+   }
+  },
+  "Chronos-2": {
+   "none": {
+    "category": 0.15402553410848097,
+    "product": 0.2540509389944573
+   },
+   "mint_shrink": {
+    "category": 0.15441914898607034,
+    "product": 0.2533664117094526
+   },
+   "top_down": {
+    "category": 0.15402553410848097,
+    "product": 0.24708902762530027
+   },
+   "mint + top_down": {
+    "category": 0.1540464624812638,
+    "product": 0.24784917218177055
+   }
+  },
+  "LightGBM + Chronos-2": {
+   "none": {
+    "category": 0.15317021601980685,
+    "product": 0.26194468759103995
+   },
+   "mint_shrink": {
+    "category": 0.15609902569839815,
+    "product": 0.25756098219982665
+   },
+   "top_down": {
+    "category": 0.15317021601980685,
+    "product": 0.2459875809623248
+   },
+   "mint + top_down": {
+    "category": 0.15426719067604633,
+    "product": 0.249301344887523
+   }
+  }
+ },
+ {
+  "LightGBM": {
+   "none": {
+    "category": 0.15296466031254996,
+    "product": 0.2850549882232856
+   },
+   "bottom_up": {
+    "category": 0.1660362971391785,
+    "product": 0.2850549882232856
+   },
+   "top_down": {
+    "category": 0.15296466031254996,
+    "product": 0.256769496824821
+   },
+   "ols": {
+    "category": 0.1511896882902431,
+    "product": 0.2838264112728165
+   },
+   "wls_struct": {
+    "category": 0.1520743421455022,
+    "product": 0.2810532808958501
+   },
+   "wls_var": {
+    "category": 0.1521064756845416,
+    "product": 0.2755418029729072
+   },
+   "mint_shrink": {
+    "category": 0.15155271836130296,
+    "product": 0.27559960300292236
+   },
+   "mint + top_down": {
+    "category": 0.1512253249154742,
+    "product": 0.25672039138926367
+   }
+  },
+  "Chronos-Bolt": {
+   "none": {
+    "category": 0.15174727023507853,
+    "product": 0.2591061030906175
+   },
+   "mint_shrink": {
+    "category": 0.15459656388599893,
+    "product": 0.25584606652963393
+   },
+   "top_down": {
+    "category": 0.15174727023507853,
+    "product": 0.25610263590179344
+   },
+   "mint + top_down": {
+    "category": 0.15254384471136245,
+    "product": 0.25267611614923197
+   }
+  },
+  "Chronos-2": {
+   "none": {
+    "category": 0.14866766813992582,
+    "product": 0.2528235836357767
+   },
+   "mint_shrink": {
+    "category": 0.14898121316605537,
+    "product": 0.2531676271889189
+   },
+   "top_down": {
+    "category": 0.14866766813992582,
+    "product": 0.2551795392305604
+   },
+   "mint + top_down": {
+    "category": 0.14856883833990514,
+    "product": 0.2520319465891358
+   }
+  },
+  "LightGBM + Chronos-2": {
+   "none": {
+    "category": 0.14855476300034623,
+    "product": 0.2592000375846906
+   },
+   "mint_shrink": {
+    "category": 0.14795747581158422,
+    "product": 0.25597601067218906
+   },
+   "top_down": {
+    "category": 0.14855476300034626,
+    "product": 0.25415220659392523
+   },
+   "mint + top_down": {
+    "category": 0.1477790779840944,
+    "product": 0.2514130492371412
+   }
+  }
+ }
+]

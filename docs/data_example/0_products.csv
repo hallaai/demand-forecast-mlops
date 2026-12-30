@@ -1,0 +1,41 @@
+series_id,product,category,department,status
+0,Avocado,Fresh fruit,Food,established
+1,Banana,Fresh fruit,Food,established
+2,Lemon,Fresh fruit,Food,established
+3,Mango,Fresh fruit,Food,established
+4,Lime,Fresh fruit,Food,established
+5,Oat milk,Dairy,Food,established
+6,Butter,Dairy,Food,established
+7,Greek yoghurt,Dairy,Food,established
+8,Feta,Dairy,Food,established
+9,Halloumi,Dairy,Food,established
+10,Rye bread,Bakery,Food,established
+11,Croissant,Bakery,Food,established
+12,Tortilla,Bakery,Food,established
+13,Bagel,Bakery,Food,established
+14,Brioche,Bakery,Food,established
+15,Pasta,Dry goods,Food,established
+16,Rice,Dry goods,Food,established
+17,Coffee beans,Dry goods,Food,established
+18,Red lentils,Dry goods,Food,established
+19,Tahini,Dry goods,Food,established
+20,White T-shirt,Tops,Clothes,established
+21,Linen shirt,Tops,Clothes,established
+22,Striped top,Tops,Clothes,established
+23,Polo,Tops,Clothes,established
+24,Tank top,Tops,Clothes,established
+25,Wool jumper,Knitwear,Clothes,established
+26,Cardigan,Knitwear,Clothes,established
+27,Turtleneck,Knitwear,Clothes,established
+28,Hoodie,Knitwear,Clothes,new
+29,Knit vest,Knitwear,Clothes,ended
+30,Blue jeans,Trousers,Clothes,established
+31,Chinos,Trousers,Clothes,established
+32,Wide-leg jeans,Trousers,Clothes,established
+33,Leggings,Trousers,Clothes,established
+34,Cargo trousers,Trousers,Clothes,established
+35,Rain jacket,Outerwear,Clothes,established
+36,Puffer jacket,Outerwear,Clothes,established
+37,Trench coat,Outerwear,Clothes,established
+38,Fleece,Outerwear,Clothes,established
+39,Denim jacket,Outerwear,Clothes,established

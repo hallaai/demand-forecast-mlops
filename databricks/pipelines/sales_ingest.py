@@ -16,7 +16,9 @@ def raw_sales():
     return (spark.readStream.format("cloudFiles")
             .option("cloudFiles.format", "csv")
             .option("cloudFiles.inferColumnTypes", "true")
-            .load(SOURCE))
+            .load(SOURCE)
+            .select("*", F.col("_metadata.file_path").alias("source_file"),
+                    F.col("_metadata.file_modification_time").alias("loaded_at")))     # which version is newest
 
 
 @dlt.table(comment="Bronze: typed weekly sales, invalid rows dropped.")
@@ -27,4 +29,12 @@ def bronze_sales():
     return (dlt.read_stream("raw_sales")
             .withColumn("week", F.to_date("week"))
             .withColumn("units", F.col("units").cast("double"))
-            .select("series_id", "week", "units", "promo"))
+            .select("series_id", "week", "units", "promo", "source_file", "loaded_at"))
+
+
+@dlt.table(comment="Rows bronze refused, with the reason. Nothing disappears silently.")
+def quarantine_sales():
+    r = dlt.read_stream("raw_sales").withColumn("d", F.to_date("week")).withColumn("u", F.col("units").cast("double"))
+    return (r.where("d IS NULL OR u IS NULL OR u < 0")
+            .withColumn("reason", F.when(F.col("d").isNull(), "no valid week").when(F.col("u").isNull(), "units not a number")
+                        .otherwise("negative units")).drop("d", "u"))
