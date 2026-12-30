@@ -27,10 +27,11 @@ silver.write.mode("overwrite").saveAsTable(f"{catalog}.demand.silver_sales")
 
 # COMMAND ----------
 w = Window.partitionBy("series_id").orderBy("week")
-gold = (silver
-        .withColumn("lag_1", F.lag("units", 1).over(w))
-        .withColumn("lag_4", F.lag("units", 4).over(w))
-        .withColumn("lag_52", F.lag("units", 52).over(w))
+gold = silver
+for lag in (1, 2, 4, 8, 13, 52):                    # the same lags as pipeline.medallion.gold
+    gold = gold.withColumn(f"lag_{lag}", F.lag("units", lag).over(w))
+gold = (gold
         .withColumn("roll_mean_4", F.avg("units").over(w.rowsBetween(-4, -1)))
+        .withColumn("roll_mean_13", F.avg("units").over(w.rowsBetween(-13, -1)))
         .withColumn("week_of_year", F.weekofyear("week")))
 gold.write.mode("overwrite").saveAsTable(f"{catalog}.demand.gold_features")

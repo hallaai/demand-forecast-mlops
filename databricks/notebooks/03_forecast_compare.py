@@ -13,6 +13,8 @@ catalog, horizon = dbutils.widgets.get("catalog"), int(dbutils.widgets.get("hori
 import mlflow
 import pandas as pd
 from pyspark.sql import functions as F
+import sys, os
+sys.path.append(os.path.abspath("../.."))
 from pipeline.train import FEATURES
 
 mlflow.set_registry_uri("databricks-uc")
