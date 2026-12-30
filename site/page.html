@@ -91,7 +91,7 @@ dialog{border:0;border-radius:10px;max-width:520px;width:calc(100% - 32px);paddi
   <dialog id="dlg" aria-labelledby="dt"><h3 id="dt"></h3><div id="db"></div><form method="dialog"><button>Close</button></form></dialog>
   <div class="two">
     <div><h3 id="rtitle"></h3><div class="rows" id="rrows"></div><p class="punch" id="gap" style="margin:20px 0 6px"></p><p class="note">White mark: the forecast before. Bar: after reconciliation. Units, 4 weeks ahead.</p></div>
-    <div><h3>The matrix that does it</h3><p class="note" style="margin:6px 0 0">New forecasts = matrix × old forecasts. Read a row: how much of each old forecast goes into this new one.</p><div class="mx" id="mx"></div></div>
+    <div><h3>The matrix that does it</h3><p class="note" style="margin:6px 0 0">Reconciliation is a matrix that corrects the forecasts so they add up. Each row is one forecast after the correction; each cell is how much of an old forecast (the column) it takes. Green: a positive share, red: a negative one. Example: the category row takes the products' forecasts in full, so it adds them up.</p><p class="note" id="mxnote" style="margin:10px 0 0"></p><div class="mx" id="mx"></div></div>
   </div>
   <div class="two" style="margin-top:44px"><div><h3>Can methods be mixed?</h3><p style="margin-top:8px" id="mix"></p></div><div><h3>More than two levels</h3><p style="margin-top:8px">Category and product are enough to show the idea. The same code takes any nesting, such as total, department, category and product, and the tests run it with four levels. Then one Spark task takes one whole top branch.</p></div></div>
   <p class="src"><a href="https://github.com/hallaai/demand-forecast-mlops/blob/main/pipeline/reconcile.py">pipeline/reconcile.py</a></p>
@@ -326,7 +326,7 @@ const F = R.fusion.LightGBM, M = {
   mint_shrink: ["MinT", "Also counts which errors happen together.", "Minimum trace: the weights that make the expected error smallest, using the full covariance of past errors. With little data that covariance is unstable, so it is shrunk towards the simple version. The default in this pipeline."],
   "mint + top_down": ["MinT + top-down", "The average of two finished answers.", "If two sets of forecasts each add up, their average adds up too. So methods can simply be averaged, here half and half, with nothing to tune."] };
 const order = Object.keys(M).sort((a, b) => F[a].product - F[b].product || (a === "none") - (b === "none"));
-let method = "none", rcat = "Knitwear";
+let method = "mint_shrink", rcat = "Knitwear";
 const lo = F[order[0]].product, hi = Math.max(...order.map((k) => F[k].product));
 $("method").innerHTML = order.map((k) => `<button data-m="${k}" style="background:color-mix(in oklab,#c9ea6b ${Math.round(100 * (hi - F[k].product) / (hi - lo))}%,#f3d9c4)">${M[k][0]}<small>${pct(F[k].product, 1)} error</small></button>`).join("");
 $("rcat").innerHTML = D.categories.map((c) => `<button data-k="${c.name}">${c.name}</button>`).join("");
@@ -343,8 +343,9 @@ function drawRec() {
   $("rrows").innerHTML = row(c.name, y[0], c.base[0]) + row("Sum of products", sum, null) + `<div style="border-top:1px solid;opacity:.4"></div>` + names.slice(1).map((nm, i) => row(nm, y[i + 1], c.base[i + 1])).join("");
   const gap = y[0] - sum;
   $("gap").textContent = Math.abs(gap) < 0.5 ? "The products add up to the category." : `The products are ${fmt(Math.abs(gap))} units ${gap > 0 ? "below" : "above"} the category.`;
+  $("mxnote").textContent = method === "none" ? "No reconciliation: the matrix is the identity, so each forecast stays as it was and the products do not add up." : `This matrix is for ${M[method][0]}. Pick another method above to see its matrix.`;
   $("mx").style.gridTemplateColumns = `minmax(64px,1.5fr) repeat(${n},minmax(0,1fr))`;
-  $("mx").innerHTML = `<span class="c"></span>${names.map((s) => `<span class="c">${s.split(" ").pop()}</span>`).join("")}` + P.map((r, i) => `<span class="l">${names[i]}</span>` + r.map((a, j) => { const k = Math.min(1, Math.abs(a)), t = Math.abs(a) < 0.005 ? "0" : a.toFixed(2).replace("-", "−"); return `<span title="${names[j]} into ${names[i]}" style="background:color-mix(in srgb,${a >= 0 ? "#dfe99a" : "#f0a58f"} ${Math.round(6 + 94 * k)}%,#1c3226);color:${k > 0.42 ? "#1c3226" : "#fff"}">${t}</span>`; }).join("")).join("");
+  $("mx").innerHTML = `<span class="c"></span>${names.map((s) => `<span class="c">${s}</span>`).join("")}` + P.map((r, i) => `<span class="l">${names[i]}</span>` + r.map((a, j) => { const k = Math.min(1, Math.abs(a)), t = Math.abs(a) < 0.005 ? "0" : a.toFixed(2).replace("-", "−"); return `<span title="${names[j]} into ${names[i]}" style="background:color-mix(in srgb,${a >= 0 ? "#dfe99a" : "#f0a58f"} ${Math.round(6 + 94 * k)}%,#1c3226);color:${k > 0.42 ? "#1c3226" : "#fff"}">${t}</span>`; }).join("")).join("");
 }
 $("method").onclick = (e) => { const b = e.target.closest("button"); if (b) { method = b.dataset.m; drawRec(); } };
 $("rcat").onclick = (e) => { const k = e.target.dataset.k; if (k) { rcat = k; drawRec(); } };
