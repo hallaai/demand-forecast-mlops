@@ -426,7 +426,21 @@ Not implemented. Written down so the next person knows what is open and how it w
 ### 1. Alert on per-product drift
 
 Today a product flag is only a row in `drift_products`. An alert would e-mail the team when the share of flagged
-units passes `FLAGGED_SHARE_ALERT`. Pseudocode for a Databricks SQL alert:
+units passes `FLAGGED_SHARE_ALERT`. A synthetic week of four products, run through `flag_products` and `summary` in `pipeline/drift_products.py`
+(reference error 1,000 units for every product, actual 1,000 units now):
+
+| Product | Error now | Ratio to reference | Bias | Flag |
+|---|---|---|---|---|
+| Wool jumper | 1,000 | 1.0 | 0% | ok |
+| Hoodie | 1,400 | 1.4 | -40% | **behaviour changed** |
+| Knit vest | 1,100 | 1.1 | +2% | ok |
+| Cardigan | 1,300 | 1.3 | +5% | error only |
+
+The Hoodie is 25% of the week's units, so `flagged_units_share` is 0.25, above 0.20: the alert would fire. The
+Cardigan's error is up, but its bias is inside the limit, so it is only noted. The shop-wide error here is only
+about 1.2 times the reference, so the shop-wide check alone could miss the Hoodie.
+
+Pseudocode for a Databricks SQL alert:
 
 ```sql
 -- pseudocode: runs after 06_monitor, reads the latest week only
