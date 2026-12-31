@@ -214,6 +214,43 @@ dialog{border:0;border-radius:10px;max-width:520px;width:calc(100% - 32px);paddi
     <div><p>Check 20 metrics at 5% each and one will look significant by chance. Pick one primary metric before the test. For the others, correct for multiple tests: Bonferroni is strict and simple, Benjamini-Hochberg controls the share of false discoveries and keeps more power. Segments found after the test are hypotheses for the next test, not results.</p></div>
     <div><p>When users affect each other, a user-level split is wrong. Buyers in the same shop share stock, and a discount for one raises demand for the others. Randomise by store or city instead (cluster randomisation). For slots or deliveries that run over time, use a switchback: alternate treatment and control in blocks of time. Keep a holdout of 1–5% of users for months, because a novelty effect fades and a real one should last.</p></div>
   </div>
+  <h3 style="margin-top:44px">Segments and cohorts: what helps, and what fools you</h3>
+  <div class="three" style="margin-top:14px">
+    <div><h3>1. Stratified assignment</h3><p style="margin-top:8px">Split users into strata before the test (new and returning, big and small shops). Inside each stratum, A and B get equal numbers. The groups are then balanced by design, and a lucky imbalance cannot fake an effect.</p>
+<pre>def stratified_assign(df, strata, seed=0):
+    rng = np.random.default_rng(seed)
+    out = pd.Series(index=df.index, dtype=object)
+    for _, idx in df.groupby(strata).groups.items():
+        idx = np.asarray(idx)
+        order = rng.permutation(len(idx))
+        out.loc[idx[order]] = np.where(np.arange(len(idx)) % 2 == 0, "A", "B")
+    return out</pre></div>
+    <div><h3>2. Post-stratification</h3><p style="margin-top:8px">After the test, measure the effect inside each stratum and average with the stratum's share of users. Like CUPED, it cuts the noise, and the gain grows when strata differ a lot in the metric. The strata must be known before the test, never picked from the results.</p>
+<pre>def poststratified(df, value, stratum):
+    effect, var = 0.0, 0.0
+    for _, part in df.groupby(stratum):
+        w = len(part) / len(df)
+        e, se = difference(part, value)   # B mean minus A mean
+        effect += w * e
+        var += (w ** 2) * se ** 2
+    return effect, np.sqrt(var)</pre></div>
+    <div><h3>3. Segments fixed in advance</h3><p style="margin-top:8px">If you expect the effect to differ, say new users react more, write the segments into the test plan. Then test whether the effects differ: the interaction, not whether each segment is significant on its own. A large effect in one segment and none in the other is the case where the test gains power.</p>
+<pre>def interaction_p(df, value, segment, first, second):
+    e1, s1 = difference(df[df[segment] == first], value)
+    e2, s2 = difference(df[df[segment] == second], value)
+    return 2 * norm.sf(abs(e1 - e2) / np.hypot(s1, s2))</pre></div>
+  </div>
+  <div class="two" style="margin-top:34px">
+    <div><h3>Why slicing after the test misleads</h3><p style="margin-top:8px">Cut the data by enough cohorts and one will look significant by chance. Ten segments at 5% each give about a 40% chance of at least one false win. This is the garden of forking paths: each cut you did not plan adds a test, and the usual correction then takes back the power that the cut seemed to add.</p></div>
+    <div><h3>What to do instead</h3><ul style="margin-top:8px"><li>Write the segments into the plan before the start, with one primary metric.</li><li>Treat any unplanned segment as a hypothesis, and confirm it in the next test.</li><li>For several planned segments, correct with Benjamini–Hochberg. It keeps the ones that survive at a 5% false discovery rate.</li></ul>
+<pre>def benjamini_hochberg(p, q=0.05):
+    p = np.asarray(p); order = np.argsort(p); m = len(p)
+    passed = np.zeros(m, dtype=bool)
+    below = np.nonzero(p[order] &lt;= q * np.arange(1, m + 1) / m)[0]
+    if below.size: passed[order[:below.max() + 1]] = True
+    return passed</pre>
+    <p class="src">Code: <a href="https://github.com/hallaai/demand-forecast-mlops/blob/main/pipeline/abtest.py">pipeline/abtest.py</a>, tested in <a href="https://github.com/hallaai/demand-forecast-mlops/blob/main/tests/test_abtest.py">tests/test_abtest.py</a>.</p></div>
+  </div>
   <p class="src">The synthetic-control case, where the change cannot be randomised at all, is in <a href="https://github.com/hallaai/demand-forecast-mlops/blob/main/pipeline/evaluate_causal.py">pipeline/evaluate_causal.py</a>.</p>
 </div></section>
 
