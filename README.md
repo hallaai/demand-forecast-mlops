@@ -301,6 +301,41 @@ A feature that looked 4 weeks ahead, tested with a random split, promised **22%*
 
 Seasons shift inputs too, hence 6 false alarms for "inputs changed". That is why it never retrains by itself.
 
+The causal methods behind the "did it help" question are explained in [docs/causal_methods.md](docs/causal_methods.md).
+
+### Thresholds, actions and per-product drift
+
+**Where the limits are.** `LIMITS` in `pipeline/drift.py` (shop-wide checks) and `FLAGGED_SHARE_ALERT` in
+`pipeline/drift_products.py` (per product). The shop-wide limits were set by hand from the quantiles printed by
+`python -m pipeline.evaluate_drift --tune` on datasets 1-10, and the table above reports datasets 101-120. Nothing
+is fitted automatically, so a different shop may need different limits.
+
+| Check | Limit | What it measures |
+|---|---|---|
+| missing | 5% | share of expected rows that did not arrive |
+| zeros | 10 points | extra share of zero-sales weeks against the reference |
+| leak_ratio | 1.20 | error live against the backtest error |
+| new_units | 10% | share of units from products the model has not seen |
+| psi | 0.60 | population stability of the inputs (largest over the 3 features) |
+| wape_ratio | 1.20 | shop error now against the reference period |
+| bias | 10% | forecast above or below the actual, signed |
+
+**What happens after the verdict** (`databricks/notebooks/06_monitor.py`, the job in `databricks.yml`):
+* `data broke`: the task raises an error. The job fails and `data-team` gets an e-mail. Nothing retrains.
+* `products changed` or `behaviour changed`: `retrain` is set, and `retrain_on_drift` runs.
+* `leakage` or `inputs changed`: only a row in `drift_report`. A person decides.
+* `healthy`: nothing.
+
+**Per product.** The shop total can hide one category that changed. `pipeline/drift_products.py` computes the error,
+bias and zero share for every product, with Spark `groupBy("series_id")`, so the sums run on the workers and only
+one row per product reaches the driver. A product is `behaviour changed` when its error is above its limit and its
+bias is above the bias limit. If those products are more than 20% of the units (`FLAGGED_SHARE_ALERT`), the job also
+sets `retrain`. The 20% is a judgement, not a tuned value. The results go to `drift_products`. There is no e-mail for
+this yet; add a Databricks SQL alert on that table if you want one.
+
+**Not verified on a cluster.** The Spark sums match pandas in a test on a local Spark, and the notebook is syntax-checked.
+The notebook itself has not run on Databricks. The per-product PSI is not computed: only error and bias per product.
+
 **Did the change help the shop?** With many stores, draw stores at random (A/B test). With one pilot store, use a synthetic
 control. On 1,000 simulated chains with a true effect of +10%, before-and-after said **+3.1%**, difference in differences
 **+13.8%**, synthetic control **+11.9%** (`python -m pipeline.evaluate_causal`). Uplift models answer who reacts, and need a
