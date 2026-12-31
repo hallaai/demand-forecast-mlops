@@ -47,7 +47,7 @@ table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:10px 12p
 </style>
 <header class="dark"><div class="w" style="padding-bottom:clamp(44px,6vw,80px)">
   <div class="top"><span class="brand"><svg viewBox="0 0 44 52" aria-hidden="true"><defs><linearGradient id="av"><stop offset="0" stop-color="#8fd14a"/><stop offset=".32" stop-color="#c3df78"/><stop offset=".55" stop-color="#eef0a4"/><stop offset=".78" stop-color="#a88a4a"/><stop offset="1" stop-color="#4a3020"/></linearGradient><linearGradient id="as"><stop offset="0" stop-color="#4f9a2f"/><stop offset=".55" stop-color="#36532f"/><stop offset="1" stop-color="#120d0a"/></linearGradient></defs><path d="M22 1c8 0 10 9 13 17 8 17-1 32-13 32S1 35 9 18C12 10 14 1 22 1z" fill="url(#as)"/><path d="M22 5c6 0 7 8 10 15 6 14-1 26-10 26S6 34 12 20c3-7 4-15 10-15z" fill="url(#av)"/><path d="M33 31c2 3 1 7-1 9m-1-19c1 1 2 3 1 5" stroke="#2b1a10" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="22" cy="33" r="7.5" fill="#7c4326"/><circle cx="19.5" cy="30.5" r="2" fill="#b57a4e"/></svg>Demand forecasting on Spark</span><a href="https://github.com/hallaai/demand-forecast-mlops">Code</a></div>
-  <nav class="nav" aria-label="Sections"><a href="#cut-it">Split</a><a href="#spark">Spark</a><a href="#reconciliation">Reconciliation</a><a href="#foundation">Chronos</a><a href="#cold-start">Cold start</a><a href="#split">Leakage</a><a href="#mlops">MLOps</a><a href="#drift">Drift</a><a href="#proof">Tests</a><a href="#data">Data</a><a href="#example">Example</a><a href="#importance">Features</a><a href="#results">Results</a></nav>
+  <nav class="nav" aria-label="Sections"><a href="#cut-it">Split</a><a href="#spark">Spark</a><a href="#reconciliation">Reconciliation</a><a href="#foundation">Chronos</a><a href="#cold-start">Cold start</a><a href="#split">Leakage</a><a href="#mlops">MLOps</a><a href="#drift">Drift</a><a href="#proof">Tests</a><a href="#ab">A/B</a><a href="#data">Data</a><a href="#example">Example</a><a href="#importance">Features</a><a href="#results">Results</a></nav>
   <div class="lead" style="margin:clamp(10px,2vw,26px) 0 26px"><h1>Forecast every product, and make it add up</h1><p>A shop plans the next 12 weeks. Buyers need a number for each product, category managers for each category, and logistics for the total. All three must agree.</p></div>
   <dl class="facts"><div><dt>40</dt><dd>products, from avocado to denim jacket</dd></div><div><dt>8</dt><dd>categories, food and clothes</dd></div><div><dt>208</dt><dd>weeks of sales, 4 years</dd></div><div><dt>12</dt><dd>weeks ahead, every week anew</dd></div></dl>
   <div class="cat" id="cat"></div>
@@ -179,6 +179,79 @@ dialog{border:0;border-radius:10px;max-width:520px;width:calc(100% - 32px);paddi
   <tr><td>Uplift model</td><td data-l="Use it when">The question is who reacts, for example which products deserve a promotion. It needs a randomised test to learn from.</td></tr>
   <tr><td>Shadow run</td><td data-l="Use it when">First of all. The new model forecasts next to the old one, and nobody acts on it.</td></tr></tbody></table></div></div>
   <p class="src"><a href="https://github.com/hallaai/demand-forecast-mlops/blob/main/pipeline/evaluate_causal.py">pipeline/evaluate_causal.py</a></p>
+</div></section>
+
+<section class="dark" id="ab"><div class="w">
+  <div class="lead"><h2>Reading an A/B test without fooling yourself</h2><p>Five things decide whether a result is real: when you stop, how long you run, whether the split was fair, how noisy the metric is, and how many metrics you check. Each has a standard fix.</p></div>
+  <div class="three">
+    <div><h3>Peeking</h3><p style="margin-top:8px">Look every day and stop at the first p &lt; 0.05, and false wins rise above 5%. Two independent looks already give about <b>9.75%</b>. Fix the length before the start, or use sequential methods (always-valid p-values, alpha spending) if you must watch. Stop early only for breakage, such as a broken payment.</p></div>
+    <div><h3>How long to run</h3><p style="margin-top:8px">n = 2(z<sub>1-α/2</sub> + z<sub>1-β</sub>)² σ² / MDE², per group. For α = 5% and 80% power the z-sum is about <b>2.8</b>. σ is the metric's spread, and the MDE is the smallest effect that matters to the business, which is the hardest choice. Round up to whole weeks to cover the weekly rhythm.</p></div>
+    <div><h3>Check the split first</h3><p style="margin-top:8px">Sample ratio mismatch: compare the group sizes with the planned split using a chi-square test. A mismatch of about three standard deviations means the split is broken, and no result from it can be trusted. Check this during the test, not only at the end.</p></div>
+  </div>
+  <h3 style="margin-top:44px">Less noise, same effect: CUPED</h3>
+  <div class="two" style="margin-top:14px">
+    <div><p>CUPED removes the part of the metric that the user's behaviour before the test already explains. Take <b>X</b>, the same metric measured before the test, for each user. Then</p>
+<pre>Y_cuped = Y - theta * (X - mean(X)),   theta = cov(Y, X) / var(X)</pre>
+    <p style="margin-top:14px">Run the usual t-test on Y_cuped. The average effect does not move; only the noise falls. The sample needed shrinks by a factor of <b>1 - ρ²</b>, where ρ is the correlation of the metric before and during the test. Correlation 0.5 saves 25% of users, 0.8 saves 64%, and 0.9 saves 80%.</p>
+    <p class="note">Rules: X must come from before each user entered the test. Users without history get the average X, so they are not moved. Platforms such as GrowthBook, Statsig and Eppo have it built in. CUPAC replaces X with a model's forecast from many pre-test features.</p></div>
+    <div><p>A check in this session with synthetic data, true effect +3, correlation 0.89 before and during the test:</p>
+    <table class="stack" style="margin-top:12px"><thead><tr><th>Estimate</th><th>Effect</th><th>p-value</th></tr></thead><tbody>
+    <tr><td>Plain t-test</td><td data-l="Effect">2.13</td><td data-l="p-value">2 × 10⁻⁵</td></tr>
+    <tr><td>With CUPED</td><td data-l="Effect">2.82</td><td data-l="p-value">below 10⁻⁶</td></tr></tbody></table>
+<pre>def cuped(df, metric, covariate):
+    y, x = df[metric], df[covariate]
+    theta = np.cov(y, x, ddof=1)[0, 1] / np.var(x, ddof=1)
+    return y - theta * (x - x.mean())</pre></div>
+  </div>
+  <h3 style="margin-top:44px">Big spenders: trimming, capping, logs</h3>
+  <div class="three" style="margin-top:14px">
+    <div><h3>Trimming and capping</h3><p style="margin-top:8px">Trimming drops the top users. Winsorizing caps them, here at the 99th percentile. Both cut noise, but they measure a different quantity: the effect on capped spend, not on the mean. If the treatment works by making big spenders spend more, they hide it. In a heavy-tailed check with true effect +3, the raw mean difference was 1.77 (p = 0.23) and the capped one 3.18 (p = 0.003). Fix the cap before the test, report both numbers, and look at the top users separately.</p></div>
+    <div><h3>Log transform</h3><p style="margin-top:8px">For metrics that grow by percentages, such as spend, take logs before the test. The difference becomes a percentage change, and the spread of big values shrinks. Read the result as "about x% more", not as units.</p></div>
+    <div><h3>Ratio metrics and bootstrap</h3><p style="margin-top:8px">Spend per visit is a ratio of two random numbers, and its formula for the spread is fiddly. Resample users with replacement, thousands of times, and read the spread of the difference from the copies. It needs no formula, but it is slow on very large data.</p></div>
+  </div>
+  <h3 style="margin-top:44px">Many metrics, many segments, many users</h3>
+  <div class="two" style="margin-top:14px">
+    <div><p>Check 20 metrics at 5% each and one will look significant by chance. Pick one primary metric before the test. For the others, correct for multiple tests: Bonferroni is strict and simple, Benjamini-Hochberg controls the share of false discoveries and keeps more power. Segments found after the test are hypotheses for the next test, not results.</p></div>
+    <div><p>When users affect each other, a user-level split is wrong. Buyers in the same shop share stock, and a discount for one raises demand for the others. Randomise by store or city instead (cluster randomisation). For slots or deliveries that run over time, use a switchback: alternate treatment and control in blocks of time. Keep a holdout of 1–5% of users for months, because a novelty effect fades and a real one should last.</p></div>
+  </div>
+  <h3 style="margin-top:44px">Segments and cohorts: what helps, and what fools you</h3>
+  <div class="three" style="margin-top:14px">
+    <div><h3>1. Stratified assignment</h3><p style="margin-top:8px">Split users into strata before the test (new and returning, big and small shops). Inside each stratum, A and B get equal numbers. The groups are then balanced by design, and a lucky imbalance cannot fake an effect.</p>
+<pre>def stratified_assign(df, strata, seed=0):
+    rng = np.random.default_rng(seed)
+    out = pd.Series(index=df.index, dtype=object)
+    for _, idx in df.groupby(strata).groups.items():
+        idx = np.asarray(idx)
+        order = rng.permutation(len(idx))
+        out.loc[idx[order]] = np.where(np.arange(len(idx)) % 2 == 0, "A", "B")
+    return out</pre></div>
+    <div><h3>2. Post-stratification</h3><p style="margin-top:8px">After the test, measure the effect inside each stratum and average with the stratum's share of users. Like CUPED, it cuts the noise, and the gain grows when strata differ a lot in the metric. The strata must be known before the test, never picked from the results.</p>
+<pre>def poststratified(df, value, stratum):
+    effect, var = 0.0, 0.0
+    for _, part in df.groupby(stratum):
+        w = len(part) / len(df)
+        e, se = difference(part, value)   # B mean minus A mean
+        effect += w * e
+        var += (w ** 2) * se ** 2
+    return effect, np.sqrt(var)</pre></div>
+    <div><h3>3. Segments fixed in advance</h3><p style="margin-top:8px">If you expect the effect to differ, say new users react more, write the segments into the test plan. Then test whether the effects differ: the interaction, not whether each segment is significant on its own. A large effect in one segment and none in the other is the case where the test gains power.</p>
+<pre>def interaction_p(df, value, segment, first, second):
+    e1, s1 = difference(df[df[segment] == first], value)
+    e2, s2 = difference(df[df[segment] == second], value)
+    return 2 * norm.sf(abs(e1 - e2) / np.hypot(s1, s2))</pre></div>
+  </div>
+  <div class="two" style="margin-top:34px">
+    <div><h3>Why slicing after the test misleads</h3><p style="margin-top:8px">Cut the data by enough cohorts and one will look significant by chance. Ten segments at 5% each give about a 40% chance of at least one false win. This is the garden of forking paths: each cut you did not plan adds a test, and the usual correction then takes back the power that the cut seemed to add.</p></div>
+    <div><h3>What to do instead</h3><ul style="margin-top:8px"><li>Write the segments into the plan before the start, with one primary metric.</li><li>Treat any unplanned segment as a hypothesis, and confirm it in the next test.</li><li>For several planned segments, correct with Benjamini–Hochberg. It keeps the ones that survive at a 5% false discovery rate.</li></ul>
+<pre>def benjamini_hochberg(p, q=0.05):
+    p = np.asarray(p); order = np.argsort(p); m = len(p)
+    passed = np.zeros(m, dtype=bool)
+    below = np.nonzero(p[order] &lt;= q * np.arange(1, m + 1) / m)[0]
+    if below.size: passed[order[:below.max() + 1]] = True
+    return passed</pre>
+    <p class="src">Code: <a href="https://github.com/hallaai/demand-forecast-mlops/blob/main/pipeline/abtest.py">pipeline/abtest.py</a>, tested in <a href="https://github.com/hallaai/demand-forecast-mlops/blob/main/tests/test_abtest.py">tests/test_abtest.py</a>.</p></div>
+  </div>
+  <p class="src">The synthetic-control case, where the change cannot be randomised at all, is in <a href="https://github.com/hallaai/demand-forecast-mlops/blob/main/pipeline/evaluate_causal.py">pipeline/evaluate_causal.py</a>.</p>
 </div></section>
 
 <section class="pit" id="data"><div class="w">
