@@ -419,6 +419,84 @@ mlflow ui --backend-store-uri sqlite:///artifacts/mlflow.db   # browse runs and 
 * Retrain every quarter and when behaviour changes. Weekly retraining bought almost nothing.
 * Below tens of thousands of products, one machine is faster than a cluster.
 
+## Next steps
+
+Not implemented. Written down so the next person knows what is open and how it would work.
+
+### 1. Alert on per-product drift
+
+Today a product flag is only a row in `drift_products`. An alert would e-mail the team when the share of flagged
+units passes `FLAGGED_SHARE_ALERT`. Pseudocode for a Databricks SQL alert:
+
+```sql
+-- pseudocode: runs after 06_monitor, reads the latest week only
+SELECT
+  COUNT(*)                                             AS products_flagged,
+  SUM(actual_units) / SUM(SUM(actual_units)) OVER ()   AS flagged_units_share
+FROM drift_products dp
+JOIN (SELECT series_id, actual_now AS actual_units FROM drift_products_units) u USING (series_id)
+WHERE dp.week = (SELECT MAX(week) FROM drift_products)
+  AND dp.flag = 'behaviour changed'
+-- alert condition: flagged_units_share > 0.20, notify data-team by e-mail
+```
+
+`drift_products_units` does not exist yet: it would hold the actual units per product for the same week, or the
+notebook could write `actual_now` into `drift_products` directly, which is simpler.
+
+### 2. Per-product PSI
+
+The shop-wide PSI takes the largest of three features. A per-product version needs bin edges per product, which
+Spark can get from `approxQuantile` on the reference weeks:
+
+```python
+# pseudocode, Spark
+edges = {pid: df_ref.filter(col("series_id") == pid).approxQuantile("level", [0.2, 0.4, 0.6, 0.8], 0.01)
+         for pid in product_ids}                       # one call per product, small
+def psi_for(pid, ref_counts, now_counts):              # counts per bin, from groupBy on each window
+    a = (ref_counts + 1e-3) / ref_counts.sum()
+    b = (now_counts + 1e-3) / now_counts.sum()
+    return ((b - a) * np.log(b / a)).sum()
+```
+
+Expect noisy values for products with few sales: use the same minimum-volume rule as the lifecycle module.
+
+### 3. Tune the limits with a search, not by hand
+
+The shop-wide limits were chosen by reading quantiles. A grid search would make the choice reproducible:
+
+```python
+# pseudocode: pick the limits that name the injected cause on datasets 1-10, then report on 101-120
+grid = {"wape_ratio": [1.1, 1.2, 1.3], "bias": [0.05, 0.10, 0.15], "psi": [0.4, 0.6, 0.8]}
+best = max(product(*grid.values()),
+           key=lambda vals: accuracy(cases_1_10, limits=dict(zip(grid, vals))) - 2 * false_alarms(healthy_1_10, dict(zip(grid, vals))))
+report(accuracy(cases_101_120, limits=best))            # held out, never used for the choice
+```
+
+The penalty on false alarms matters: a limit that catches everything also fires on healthy weeks.
+
+### 4. Retrain only the flagged products
+
+Today a per-product flag triggers a full retrain of the global model. A cheaper option is to fine-tune only the
+flagged products' weights, or to train a small model on their recent history only:
+
+```python
+# pseudocode
+flagged = drift_products.filter(flag == "behaviour changed").select("series_id")
+recent = gold.join(flagged, "series_id").filter(week >= cutoff_minus_52)
+candidate = fit_lightgbm(recent)                       # same features, shorter history
+if gate(candidate_wape(recent_holdout), champion_wape(recent_holdout)):  # same 2% rule
+    promote(candidate, scope="flagged products only")
+```
+
+The open question is whether the scoped model beats the global one on those products. Test it on the backtest
+before using it.
+
+### 5. Run the monitor on Databricks and check the numbers
+
+The notebook has not run on a workspace. Before trusting it: run it on the bundle's dev target, compare the
+`drift_report` and `drift_products` rows with a local replay of the same weeks, and check the job e-mail on a
+forced `data broke` run.
+
 ## Limits
 
 * The synthetic products keep steady shares of their category, which flatters top-down.
